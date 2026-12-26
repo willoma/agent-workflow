@@ -1,0 +1,29 @@
+#!/bin/sh
+# Mark the current branch's open PR ready for review.
+#
+# Usage: pr-ready [number]
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: pr-ready [number]" >&2
+	exit 1
+}
+
+[ "$#" -le 1 ] || usage
+if [ "$#" -eq 1 ]; then
+	case "$1" in
+		''|*[!0-9]*) usage ;;
+	esac
+fi
+
+cd_repo_root
+require_forge
+
+if [ "$#" -eq 1 ]; then
+	forge_pr_ready "$1"
+else
+	forge_pr_ready
+fi

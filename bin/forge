@@ -1,0 +1,264 @@
+#!/bin/sh
+# Run a command through the forge CLI selected for this repository (gh or fgj).
+# On Forgejo, the supported GitHub-style issue flags are translated to the API.
+#
+# Usage: forge <command> [args...]
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+[ "$#" -ge 1 ] || {
+	echo "usage: forge <command> [args...]" >&2
+	exit 1
+}
+
+orig_pwd=$PWD
+git rev-parse --show-toplevel >/dev/null 2>&1 || {
+	echo "forge: not inside a git repository" >&2
+	exit 1
+}
+require_forge
+
+provider=$(forge_provider)
+
+abspath_orig() {
+	case "$1" in
+		-|/*) printf '%s\n' "$1" ;;
+		*) printf '%s/%s\n' "$orig_pwd" "$1" ;;
+	esac
+}
+
+if [ "$provider" = github ]; then
+	forge "$@"
+	exit $?
+fi
+
+_cmd=$1
+_sub=${2:-}
+
+case "$_cmd:$_sub" in
+	issue:create|issue:edit) ;;
+	*)
+		forge "$@"
+		exit $?
+		;;
+esac
+
+fail() {
+	echo "forge: $1" >&2
+	exit 1
+}
+
+check_numeric_list() {
+	_val=$1
+	_name=$2
+	case "$_val" in
+		''|,*|*,|*,,*) fail "$_name needs one or more numeric issue numbers" ;;
+	esac
+	_oldifs=$IFS
+	IFS=,
+	for _n in $_val; do
+		case "$_n" in
+			''|*[!0-9]*) IFS=$_oldifs; fail "$_name must be numeric issue numbers, got '$_n'" ;;
+		esac
+	done
+	IFS=$_oldifs
+}
+
+add_dependencies() {
+	_subject=$1
+	_deps=$2
+	_nwo=$(forge_nwo) || exit 1
+	_owner=${_nwo%%/*}
+	_repo=${_nwo#*/}
+	_oldifs=$IFS
+	IFS=,
+	for _dep in $_deps; do
+		IFS=$_oldifs
+		forge api "repos/$_owner/$_repo/issues/$_subject/dependencies" \
+			-F "index=$_dep" -F "owner=$_owner" -F "repo=$_repo" >/dev/null || exit 1
+		IFS=,
+	done
+	IFS=$_oldifs
+}
+
+if [ "$_sub" = create ]; then
+	shift 2
+	title=''
+	body=''
+	body_file=''
+	labels=''
+	milestone=''
+	blocked=''
+	while [ "$#" -gt 0 ]; do
+		case "$1" in
+			-t|--title)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				title=$2
+				shift 2
+				;;
+			--title=*) title=${1#*=}; shift ;;
+			-b|--body)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				body=$2
+				shift 2
+				;;
+			--body=*) body=${1#*=}; shift ;;
+			-F|--body-file)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				body_file=$(abspath_orig "$2")
+				shift 2
+				;;
+			--body-file=*) body_file=$(abspath_orig "${1#*=}"); shift ;;
+			-l|--label)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				labels=${labels:+$labels,}$2
+				shift 2
+				;;
+			--label=*) labels=${labels:+$labels,}${1#*=}; shift ;;
+			-m|--milestone)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				milestone=$2
+				shift 2
+				;;
+			--milestone=*) milestone=${1#*=}; shift ;;
+			--blocked-by)
+				[ "$#" -ge 2 ] || fail "$1 needs a value"
+				blocked=${blocked:+$blocked,}$2
+				shift 2
+				;;
+			--blocked-by=*) blocked=${blocked:+$blocked,}${1#*=}; shift ;;
+			--parent|--parent=*)
+				fail "sub-issues are not supported on Forgejo; use 'Part of #<parent>' in the body"
+				;;
+			*)
+				fail "unsupported flag for issue create on Forgejo: $1"
+				;;
+		esac
+	done
+
+	if [ -n "$body" ] && [ -n "$body_file" ]; then
+		fail "pass either --body or --body-file, not both"
+	fi
+	if [ -n "$blocked" ]; then
+		check_numeric_list "$blocked" "--blocked-by"
+	fi
+
+	set -- issue create
+	if [ -n "$title" ]; then set -- "$@" -t "$title"; fi
+	if [ -n "$body" ]; then set -- "$@" -b "$body"; fi
+	if [ -n "$body_file" ]; then set -- "$@" -F "$body_file"; fi
+	if [ -n "$labels" ]; then set -- "$@" -l "$labels"; fi
+	if [ -n "$milestone" ]; then set -- "$@" -m "$milestone"; fi
+
+	out=$(forge "$@") || exit 1
+	printf '%s\n' "$out"
+
+	if [ -n "$blocked" ]; then
+		num=$(printf '%s\n' "$out" | awk '/Issue created: #/ { sub(/^.*#/, ""); print; exit }')
+		[ -n "$num" ] || fail "could not read the new issue number from fgj output"
+		add_dependencies "$num" "$blocked"
+	fi
+	exit 0
+fi
+
+# issue edit <number> [flags]
+shift 2
+[ "$#" -ge 1 ] || fail "usage: forge issue edit <number> [flags]"
+case "$1" in
+	''|*[!0-9]*) fail "issue number must be numeric, got '$1'" ;;
+esac
+number=$1
+shift
+
+title=''
+body=''
+body_file=''
+add_labels=''
+remove_labels=''
+add_assignees=''
+remove_assignees=''
+blocked=''
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		-t|--title)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			title=$2
+			shift 2
+			;;
+		--title=*) title=${1#*=}; shift ;;
+		-b|--body)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			body=$2
+			shift 2
+			;;
+		--body=*) body=${1#*=}; shift ;;
+		-F|--body-file)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			body_file=$(abspath_orig "$2")
+			shift 2
+			;;
+		--body-file=*) body_file=$(abspath_orig "${1#*=}"); shift ;;
+		--add-label)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			add_labels=${add_labels:+$add_labels,}$2
+			shift 2
+			;;
+		--add-label=*) add_labels=${add_labels:+$add_labels,}${1#*=}; shift ;;
+		--remove-label)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			remove_labels=${remove_labels:+$remove_labels,}$2
+			shift 2
+			;;
+		--remove-label=*) remove_labels=${remove_labels:+$remove_labels,}${1#*=}; shift ;;
+		--add-assignee)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			add_assignees=${add_assignees:+$add_assignees,}$2
+			shift 2
+			;;
+		--add-assignee=*) add_assignees=${add_assignees:+$add_assignees,}${1#*=}; shift ;;
+		--remove-assignee)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			remove_assignees=${remove_assignees:+$remove_assignees,}$2
+			shift 2
+			;;
+		--remove-assignee=*) remove_assignees=${remove_assignees:+$remove_assignees,}${1#*=}; shift ;;
+		--add-blocked-by)
+			[ "$#" -ge 2 ] || fail "$1 needs a value"
+			blocked=${blocked:+$blocked,}$2
+			shift 2
+			;;
+		--add-blocked-by=*) blocked=${blocked:+$blocked,}${1#*=}; shift ;;
+		--add-sub-issue|--add-sub-issue=*)
+			fail "sub-issues are not supported on Forgejo; use 'Part of #<parent>' in the body"
+			;;
+		*)
+			fail "unsupported flag for issue edit on Forgejo: $1"
+			;;
+	esac
+done
+
+if [ -n "$body" ] && [ -n "$body_file" ]; then
+	fail "pass either --body or --body-file, not both"
+fi
+if [ -n "$blocked" ]; then
+	check_numeric_list "$blocked" "--add-blocked-by"
+fi
+
+set -- issue edit "$number"
+if [ -n "$title" ]; then set -- "$@" -t "$title"; fi
+if [ -n "$body" ]; then set -- "$@" -b "$body"; fi
+if [ -n "$body_file" ]; then set -- "$@" -F "$body_file"; fi
+if [ -n "$add_labels" ]; then set -- "$@" --add-label "$add_labels"; fi
+if [ -n "$remove_labels" ]; then set -- "$@" --remove-label "$remove_labels"; fi
+if [ -n "$add_assignees" ]; then set -- "$@" --add-assignee "$add_assignees"; fi
+if [ -n "$remove_assignees" ]; then set -- "$@" --remove-assignee "$remove_assignees"; fi
+
+if [ "$#" -gt 3 ]; then
+	forge "$@" || exit 1
+fi
+
+if [ -n "$blocked" ]; then
+	add_dependencies "$number" "$blocked"
+fi

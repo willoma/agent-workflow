@@ -1,0 +1,129 @@
+#!/bin/sh
+# Open a pull request for the current branch.
+#
+# Usage: pr-open [--draft] <issue|none> <title> <body-file>
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: pr-open [--draft] <issue|none> <title> <body-file>" >&2
+	exit 1
+}
+
+draft=0
+case "${1:-}" in
+	--draft)
+		draft=1
+		shift
+		;;
+esac
+
+[ "$#" -eq 3 ] || usage
+
+issue=$1
+title=$2
+
+abspath() {
+	case "$1" in
+		/*) printf '%s\n' "$1" ;;
+		*) printf '%s/%s\n' "$PWD" "$1" ;;
+	esac
+}
+
+body_file=$(abspath "$3")
+
+cd_repo_root
+require_forge
+
+[ -n "$title" ] || {
+	echo "pr-open: PR title must not be empty" >&2
+	exit 1
+}
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null) || {
+	echo "pr-open: not on a branch" >&2
+	exit 1
+}
+base=$(default_branch)
+
+case "$branch" in
+	main|master|"$base")
+		echo "pr-open: refusing to open a PR from '$branch'" >&2
+		exit 1
+		;;
+esac
+
+if [ "$issue" != none ]; then
+	case "$issue" in
+		''|*[!0-9]*)
+			echo "pr-open: issue must be numeric or 'none', got '$issue'" >&2
+			exit 1
+			;;
+	esac
+fi
+
+[ -s "$body_file" ] || {
+	echo "pr-open: PR body file is empty or missing: $body_file" >&2
+	exit 1
+}
+
+if [ "$issue" = none ]; then
+	if ! grep -Fq "Closes: none" "$body_file"; then
+		echo "pr-open: PR body must contain 'Closes: none'" >&2
+		exit 1
+	fi
+elif ! grep -Eq "Closes #${issue}([^0-9]|$)" "$body_file"; then
+	echo "pr-open: PR body must contain 'Closes #$issue'" >&2
+	exit 1
+fi
+
+require_clean_tree "pr-open"
+
+rc=0
+remote_out=$(git ls-remote origin "refs/heads/$branch" 2>/dev/null) || rc=$?
+if [ "$rc" -ne 0 ]; then
+	echo "pr-open: could not query origin for branch '$branch'" >&2
+	exit 1
+fi
+remote_sha=$(printf '%s\n' "$remote_out" | awk 'NR == 1 { print $1 }')
+if [ -z "$remote_sha" ]; then
+	echo "pr-open: branch '$branch' is not pushed to origin" >&2
+	exit 1
+fi
+if [ "$remote_sha" != "$(git rev-parse HEAD)" ]; then
+	echo "pr-open: remote branch '$branch' does not match local HEAD; push first" >&2
+	exit 1
+fi
+
+rc=0
+forge_pr_exists || rc=$?
+case "$rc" in
+	0)
+		echo "pr-open: a pull request already exists for branch '$branch'" >&2
+		exit 1
+		;;
+	1)
+		;;
+	*)
+		echo "pr-open: could not check for an existing pull request" >&2
+		exit 1
+		;;
+esac
+
+case "$(forge_provider)" in
+	github)
+		if [ "$draft" -eq 1 ]; then
+			forge pr create --draft -t "$title" -F "$body_file"
+		else
+			forge pr create -t "$title" -F "$body_file"
+		fi
+		;;
+	forgejo)
+		forge pr create -t "$title" -F "$body_file"
+		if [ "$draft" -eq 1 ]; then
+			forge_pr_draft
+		fi
+		;;
+esac

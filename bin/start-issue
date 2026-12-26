@@ -1,0 +1,44 @@
+#!/bin/sh
+# Start an issue branch from an up-to-date default branch, cleaning merged branches.
+#
+# Usage: start-issue <branch>
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: start-issue <branch>" >&2
+	exit 1
+}
+
+[ "$#" -eq 1 ] || usage
+
+branch=$1
+
+cd_repo_root
+require_forge
+
+base=$(default_branch)
+
+case "$branch" in
+	''|main|master|"$base")
+		echo "start-issue: invalid branch name '$branch'" >&2
+		exit 1
+		;;
+esac
+
+if [ -n "$(git status --porcelain)" ]; then
+	echo "start-issue: working tree is not clean" >&2
+	exit 1
+fi
+
+if git show-ref --verify --quiet "refs/heads/$branch"; then
+	echo "start-issue: branch '$branch' already exists" >&2
+	exit 1
+fi
+
+git switch "$base"
+git pull --ff-only
+"$script_dir/clean-branches"
+git switch -c "$branch"

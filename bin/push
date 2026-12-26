@@ -1,0 +1,66 @@
+#!/bin/sh
+# Push the current branch. If an open PR for it is a draft, mark it
+# ready unless --keep-draft is given (a one-time option for this push).
+#
+# Usage: push [--keep-draft]
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: push [--keep-draft]" >&2
+	exit 1
+}
+
+keep_draft=0
+
+case "${1:-}" in
+	'')
+		;;
+	--keep-draft)
+		keep_draft=1
+		shift
+		;;
+	*)
+		usage
+		;;
+esac
+
+[ "$#" -eq 0 ] || usage
+
+cd_repo_root
+
+git symbolic-ref --quiet --short HEAD >/dev/null 2>&1 || {
+	echo "push: not on a branch" >&2
+	exit 1
+}
+
+git push -u origin HEAD
+
+if [ "$keep_draft" -eq 0 ]; then
+	if ! _provider=$(forge_provider 2>/dev/null); then
+		echo "push: could not detect the forge; draft state not updated" >&2
+	elif ! _cli=$(forge_cli 2>/dev/null) || ! command -v "$_cli" >/dev/null 2>&1; then
+		echo "push: forge CLI unavailable; draft state not updated" >&2
+	else
+		rc=0
+		forge_pr_exists || rc=$?
+		case "$rc" in
+			0)
+				if _draft=$(forge_pr_is_draft 2>/dev/null); then
+					if [ "$_draft" = true ]; then
+						forge_pr_ready
+					fi
+				else
+					echo "push: could not read draft state; not updated" >&2
+				fi
+				;;
+			1)
+				;;
+			*)
+				echo "push: could not check for an open PR; draft state not updated" >&2
+				;;
+		esac
+	fi
+fi

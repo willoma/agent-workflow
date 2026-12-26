@@ -1,0 +1,171 @@
+#!/bin/sh
+# Submit the current issue branch: commit if needed, push, open the PR.
+#
+# Usage: submit <issue> <pr-title> <commit-msg-file> <pr-body-file> [path...]
+#
+# Message and body files are relative to the invocation directory (or
+# absolute). Paths are relative to the repository root and are passed to
+# commit; with no paths, all changes are committed.
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: submit <issue> <pr-title> <commit-msg-file> <pr-body-file> [path...]" >&2
+	exit 1
+}
+
+[ "$#" -ge 4 ] || usage
+
+issue=$1
+title=$2
+
+abspath() {
+	case "$1" in
+		/*) printf '%s\n' "$1" ;;
+		*) printf '%s/%s\n' "$PWD" "$1" ;;
+	esac
+}
+
+msg_file=$(abspath "$3")
+body_file=$(abspath "$4")
+shift 4
+
+cd_repo_root
+require_forge
+
+case "$issue" in
+	''|*[!0-9]*)
+		echo "submit: issue must be numeric, got '$issue'" >&2
+		exit 1
+		;;
+esac
+
+[ -n "$title" ] || {
+	echo "submit: PR title must not be empty" >&2
+	exit 1
+}
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null) || {
+	echo "submit: not on a branch" >&2
+	exit 1
+}
+base=$(default_branch)
+
+case "$branch" in
+	main|master|"$base")
+		echo "submit: refusing to submit from '$branch'" >&2
+		exit 1
+		;;
+esac
+
+[ -s "$msg_file" ] || {
+	echo "submit: commit message file is empty or missing: $msg_file" >&2
+	exit 1
+}
+
+[ -s "$body_file" ] || {
+	echo "submit: PR body file is empty or missing: $body_file" >&2
+	exit 1
+}
+
+if ! grep -Eq "Closes #${issue}([^0-9]|$)" "$body_file"; then
+	echo "submit: PR body must contain 'Closes #$issue'" >&2
+	exit 1
+fi
+
+rc=0
+forge_pr_exists || rc=$?
+case "$rc" in
+	0)
+		echo "submit: a pull request already exists for branch '$branch'" >&2
+		exit 1
+		;;
+	1)
+		;;
+	*)
+		echo "submit: could not check for an existing pull request" >&2
+		exit 1
+		;;
+esac
+
+dirty=0
+if [ -n "$(git status --porcelain)" ]; then
+	dirty=1
+fi
+
+if git show-ref --verify --quiet "refs/heads/$base"; then
+	range="$base..HEAD"
+else
+	range="origin/$base..HEAD"
+fi
+ahead=$(git rev-list --count "$range" 2>/dev/null || echo 0)
+
+if git show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+	unpushed=$(git rev-list --count "origin/$branch..HEAD" 2>/dev/null || echo 0)
+else
+	unpushed=$ahead
+fi
+
+if [ "$dirty" -eq 0 ] && [ "$unpushed" -eq 0 ] && [ "$ahead" -eq 0 ]; then
+	echo "submit: nothing to submit" >&2
+	exit 1
+fi
+
+normalize_path() {
+	_p=$1
+	while :; do
+		case "$_p" in
+			./*) _p=${_p#./} ;;
+			*) break ;;
+		esac
+	done
+	while :; do
+		case "$_p" in
+			*/) _p=${_p%/} ;;
+			*) break ;;
+		esac
+	done
+	[ -n "$_p" ] || _p=.
+	printf '%s\n' "$_p"
+}
+
+if [ "$dirty" -eq 1 ]; then
+	if [ "$#" -gt 0 ]; then
+		dirty_paths=$(git status --porcelain=v1 -z --untracked-files=all | tr '\0' '\n')
+		while IFS= read -r raw; do
+			[ -n "$raw" ] || continue
+			case "$raw" in
+				??\ *) p=${raw#???} ;;
+				*) p=$raw ;;
+			esac
+			covered=0
+			for a in "$@"; do
+				an=$(normalize_path "$a")
+				if [ "$an" = "." ]; then
+					covered=1
+				else
+					case "$p" in
+						"$an"|"$an"/*) covered=1 ;;
+					esac
+				fi
+			done
+			if [ "$covered" -ne 1 ]; then
+				echo "submit: changes outside the given paths; nothing committed" >&2
+				exit 1
+			fi
+		done <<EOF
+$dirty_paths
+EOF
+	fi
+	"$script_dir/commit" "$msg_file" "$@"
+fi
+
+if [ -n "$(git status --porcelain)" ]; then
+	echo "submit: a commit was created but the working tree is still not clean" >&2
+	exit 1
+fi
+
+"$script_dir/push"
+"$script_dir/pr-open" "$issue" "$title" "$body_file"

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Switch to the default branch, pull and clean merged branches after a PR lands.
+#
+# Usage: pr-merged
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: pr-merged" >&2
+	exit 1
+}
+
+[ "$#" -eq 0 ] || usage
+
+cd_repo_root
+require_forge
+
+if [ -n "$(git status --porcelain)" ]; then
+	echo "pr-merged: working tree is not clean; report and ask before stashing or committing" >&2
+	exit 1
+fi
+
+git switch "$(default_branch)"
+git pull --ff-only
+"$script_dir/clean-branches"

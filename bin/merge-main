@@ -1,0 +1,23 @@
+#!/bin/sh
+# Merge the latest origin/<default> into the current branch.
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+cd_repo_root
+
+branch=$(git symbolic-ref --short HEAD)
+base=$(default_branch)
+
+case "$branch" in
+	main|master|"$base")
+		echo "merge-main: already on '$branch'" >&2
+		exit 1
+		;;
+esac
+
+require_clean_tree merge-main
+
+git fetch origin "$base"
+git merge "origin/$base" --no-edit

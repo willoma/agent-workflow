@@ -1,0 +1,43 @@
+#!/bin/sh
+# Replace an issue body from a file.
+#
+# Usage: update-issue-body <number> <body-file>
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: update-issue-body <number> <body-file>" >&2
+	exit 1
+}
+
+[ "$#" -eq 2 ] || usage
+
+number=$1
+
+case "$number" in
+	''|*[!0-9]*)
+		echo "update-issue-body: number must be numeric, got '$number'" >&2
+		exit 1
+		;;
+esac
+
+abspath() {
+	case "$1" in
+		/*) printf '%s\n' "$1" ;;
+		*) printf '%s/%s\n' "$PWD" "$1" ;;
+	esac
+}
+
+body=$(abspath "$2")
+
+cd_repo_root
+require_forge
+
+[ -s "$body" ] || {
+	echo "update-issue-body: body file is empty or missing: $body" >&2
+	exit 1
+}
+
+forge issue edit "$number" -F "$body"
