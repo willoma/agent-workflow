@@ -1,7 +1,12 @@
 # agent-workflow
 
-Small POSIX shell helpers that drive a GitHub or Forgejo issue/PR workflow
-from any repository, plus the shared agent instructions that go with them.
+A set of shared agent instructions for working with me across repositories,
+plus small POSIX shell helpers for the GitHub or Forgejo issue/PR workflow.
+
+The instructions are the core: the global collaboration contract
+(`PERSONAL.md`) and optional Go, user-docs, and issue-workflow guides. The
+helpers package the git and forge steps those instructions rely on into
+named operations that can be approved as a whole.
 
 ## Install
 
