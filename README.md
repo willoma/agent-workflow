@@ -4,9 +4,9 @@ A set of shared agent instructions for working with me across repositories,
 plus small POSIX shell helpers for the GitHub or Forgejo issue/PR workflow.
 
 The instructions are the core: the global collaboration contract
-(`PERSONAL.md`) and optional Go, user-docs, and issue-workflow guides. The
-helpers package the git and forge steps those instructions rely on into
-named operations that can be approved as a whole.
+(`AGENTS.md`) and three skills (Go conventions, issue workflow, mdBook user
+docs). The helpers package the git and forge steps those instructions rely on
+into named operations that can be approved as a whole.
 
 ## Install
 
@@ -16,9 +16,13 @@ Run the install script from a clone of this repository:
 ./install.sh
 ```
 
-It resolves its own path and creates the symlinks in `~/.agents` and
-`~/.config/devin`. It asks before overwriting an existing file; if you
-refuse, it installs nothing.
+It resolves its own path and creates the symlinks: `~/.agents/bin/*`,
+`~/.agents/AGENTS.md`, `~/.agents/skills/willoma-*`, and
+`~/.config/devin/AGENTS.md` → `~/.agents/AGENTS.md`. It asks before
+overwriting an existing target; if you refuse, it installs nothing. Stale
+symlinks from older layouts (`PERSONAL.md`, `GO.md`, `USER-DOCS.md`,
+`ISSUES.md`, `golangci.yml`, `agent-*` helpers) are removed when they point
+into this repository.
 
 The scripts resolve their own location, so symlinks are fine. Invoke them
 by path (`~/.agents/bin/submit …`); do not rely on bare names — `~/.agents/bin`
@@ -67,41 +71,44 @@ git config agent-workflow.forge forgejo
 
 ## Agent instructions
 
-Four shared instruction files live in `instructions/`, plus a lint template:
+- `instructions/AGENTS.md` — global collaboration contract: answer first and
+  act on approval, commit/push toggle protocol, commit style, PR lifecycle,
+  issue/PR conventions, discussing before implementing, no claim without
+  evidence, communication preferences, and helper invocation. Installed as
+  `~/.agents/AGENTS.md` and symlinked to `~/.config/devin/AGENTS.md`, so it is
+  always on in every repository.
+- `skills/willoma-go-conventions/` — Go conventions: Ginkgo spec naming,
+  Gomega assertion policy, golangci-lint workflow and template
+  (`assets/golangci.yml`, tested with golangci-lint v2.13.0+). References
+  `assertions`, `matchers`, `writing-specs`, `tables-and-dynamic-specs`,
+  `golang-lint`, `golang-how-to`; on conflict with those skills, this skill wins.
+- `skills/willoma-issue-workflow/` — issue commands (`~/.agents/bin/forge`),
+  blocking, GitHub-only sub-issues, starting an issue branch from a plan.
+- `skills/willoma-mdbook-user-docs/` — mdBook user-manual layout, `book.toml`,
+  writing, local build, GitHub Pages and Forgejo git-pages CI.
 
-- `PERSONAL.md` — collaboration contract for any repository: answer first
-  and act on approval, the commit/push toggle protocol, commit style, PR
-  lifecycle, issue/PR conventions, discussing before implementing, no
-  claim without evidence, communication preferences, and how to invoke
-  the helper scripts.
-- `GO.md` — Go-repository conventions: Ginkgo/Gomega testing style and the
-  golangci-lint workflow.
-- `USER-DOCS.md` — optional user-manual (mdBook) setup for GitHub Pages and
-  Forgejo git-pages: layout, `book.toml`, writing conventions, and CI
-  workflows.
-- `ISSUES.md` — issue-workflow reference: `forge` issue commands, blocking,
-  and the GitHub-only sub-issue rules; pointed to from `PERSONAL.md`.
-- `golangci.yml` — template for `.golangci.yml`, tested with golangci-lint
-  v2.13.0+.
-
-`PERSONAL.md` is symlinked to Devin's global rules file,
-`~/.config/devin/AGENTS.md`, so its rules are always on in every
-repository without a per-repository pointer.
-
-`GO.md` and `USER-DOCS.md` are optional and not loaded automatically. To use
-them in a repository, reference them from the rules file your agent actually
-loads (in this environment `AGENTS.md`; `AGENTS.local.md` only if the agent
-supports it). Prefer an explicit instruction over a bare path, for example:
-
-> Before Go changes, read `~/.agents/GO.md` and follow it.
-
-`ISSUES.md` is referenced from `PERSONAL.md` and read on demand.
+Skills are loaded when relevant; they do not need references from a
+repository's `AGENTS.md`. Project-specific conventions — issue tracker, branch
+naming, check command, PR process — belong in the repository's own `AGENTS.md`.
 
 If the global rules file is not symlinked (for example with another agent),
-point at `~/.agents/PERSONAL.md` from the repository's `AGENTS.md`.
+point the repository's `AGENTS.md` at `~/.agents/AGENTS.md`, or install the
+global file in the agent's rules path.
 
-Project-specific conventions — issue tracker, branch naming, check
-command, PR process — belong in the repository's own `AGENTS.md`.
+### Skills Manager
+
+The skill directories use the standard `SKILL.md` layout and can be installed
+with Skills Manager from a local path:
+
+```sh
+skills-manager-cli skills install ./skills/willoma-go-conventions
+skills-manager-cli skills deploy --agent devin willoma-go-conventions  # or your configured agent
+```
+
+Repeat for `willoma-issue-workflow` and `willoma-mdbook-user-docs`. Or let
+`./install.sh` symlink them into `~/.agents/skills/`. Use one path or the
+other for a given skill; `install.sh` asks before replacing an existing
+symlink, and refuses a real directory target (remove it first).
 
 ## Commands
 

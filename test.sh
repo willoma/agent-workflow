@@ -391,12 +391,22 @@ if [ -e "$tmp/home/.agents" ]; then
 fi
 mkdir -p "$tmp/home/.agents/bin"
 ln -s "$repo_dir/bin/commit" "$tmp/home/.agents/bin/agent-old"
+ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/PERSONAL.md"
+ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/GO.md"
 (printf 'y\n' | HOME="$tmp/home" "$repo_dir/install.sh") >/dev/null
 [ -L "$tmp/home/.agents/bin/commit" ] || fail "install symlink commit"
-[ -L "$tmp/home/.agents/PERSONAL.md" ] || fail "install symlink PERSONAL"
-[ -L "$tmp/home/.config/devin/AGENTS.md" ] || fail "install symlink AGENTS"
+[ -L "$tmp/home/.agents/AGENTS.md" ] || fail "install symlink AGENTS"
+for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
+	[ -L "$tmp/home/.agents/skills/$skill" ] || fail "install symlink $skill"
+	[ -f "$tmp/home/.agents/skills/$skill/SKILL.md" ] || fail "installed $skill missing SKILL.md"
+done
+[ -f "$tmp/home/.agents/skills/willoma-go-conventions/assets/golangci.yml" ] || fail "installed go skill missing asset"
+[ -L "$tmp/home/.config/devin/AGENTS.md" ] || fail "install symlink devin AGENTS"
 if [ -L "$tmp/home/.agents/bin/agent-old" ]; then
 	fail "install kept a stale agent-* symlink"
+fi
+if [ -L "$tmp/home/.agents/PERSONAL.md" ] || [ -L "$tmp/home/.agents/GO.md" ]; then
+	fail "install kept stale old-layout symlinks"
 fi
 
 mkdir -p "$tmp/home2/.agents/bin/commit"

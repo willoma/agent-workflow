@@ -5,8 +5,9 @@ branch naming, scripts, check command — live in the repo's `AGENTS.md`.
 
 ## Rule precedence
 
-Direct instruction > repo `AGENTS.md` > this file > agent defaults; conflicts
-between repo rules and this file → ask.
+Direct instruction > repo `AGENTS.md` > global instructions (this file and
+global skills) > agent defaults; conflicts between repo rules and global
+instructions → ask.
 
 ## Answer first, act on approval
 
@@ -142,12 +143,11 @@ named operation, so I can approve that operation instead of each step.
 
 - Use `~/.agents/bin/forge` for issue operations (`gh` on GitHub, `fgj` on
   Forgejo); direct `gh`/`fgj` calls are allowed when no helper exists.
-  Commands and GitHub-only sub-issue rules: `~/.agents/ISSUES.md`.
 - PRs are not a request channel: requests go in issues, not PRs. Issues and
   PRs share one number space — a bare `#42` may be either: check
   `~/.agents/bin/forge pr view 42` first, fall back to `forge issue view 42`.
-- A skill's "publish to the issue tracker" → create an issue; "fetch the
-  relevant ticket" → read it as described in `~/.agents/ISSUES.md`.
+- When instructions say "publish to the issue tracker" → create an issue;
+  "fetch the relevant ticket" → read the issue.
 
 ## No claim without evidence
 

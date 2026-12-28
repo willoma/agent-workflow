@@ -1,13 +1,14 @@
 #!/bin/sh
-# Install the helpers and instruction files as symlinks in ~/.agents and
+# Install the helpers, AGENTS.md, and skills as symlinks in ~/.agents and
 # ~/.config/devin. Asks before overwriting; if refused, installs nothing.
 set -eu
 
 repo_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 repo_dir_logical=$(CDPATH= cd "$(dirname "$0")" && pwd)
 agents_dir=${HOME:?HOME must be set}/.agents
-devin_dir=$HOME/.config/devin
 agents_bin=$agents_dir/bin
+agents_skills=$agents_dir/skills
+devin_dir=$HOME/.config/devin
 
 existing=0
 check_target() {
@@ -28,6 +29,10 @@ for f in "$repo_dir"/instructions/*; do
 	[ -f "$f" ] || continue
 	check_target "$agents_dir/$(basename "$f")"
 done
+for d in "$repo_dir"/skills/*; do
+	[ -d "$d" ] || continue
+	check_target "$agents_skills/$(basename "$d")"
+done
 check_target "$devin_dir/AGENTS.md"
 
 if [ "$existing" -ne 0 ]; then
@@ -42,6 +47,12 @@ if [ "$existing" -ne 0 ]; then
 		[ -f "$f" ] || continue
 		if [ -e "$agents_dir/$(basename "$f")" ] || [ -L "$agents_dir/$(basename "$f")" ]; then
 			printf '  %s\n' "$agents_dir/$(basename "$f")"
+		fi
+	done
+	for d in "$repo_dir"/skills/*; do
+		[ -d "$d" ] || continue
+		if [ -e "$agents_skills/$(basename "$d")" ] || [ -L "$agents_skills/$(basename "$d")" ]; then
+			printf '  %s\n' "$agents_skills/$(basename "$d")"
 		fi
 	done
 	if [ -e "$devin_dir/AGENTS.md" ] || [ -L "$devin_dir/AGENTS.md" ]; then
@@ -59,7 +70,7 @@ if [ "$existing" -ne 0 ]; then
 	esac
 fi
 
-mkdir -p "$agents_bin" "$devin_dir"
+mkdir -p "$agents_bin" "$agents_skills" "$devin_dir"
 
 for f in "$repo_dir"/bin/*; do
 	[ -f "$f" ] || continue
@@ -73,16 +84,29 @@ for f in "$repo_dir"/instructions/*; do
 	rm -f "$target"
 	ln -s "$f" "$target"
 done
+for d in "$repo_dir"/skills/*; do
+	[ -d "$d" ] || continue
+	target=$agents_skills/$(basename "$d")
+	rm -f "$target"
+	ln -s "$d" "$target"
+done
 
 target=$devin_dir/AGENTS.md
 rm -f "$target"
-ln -s "$agents_dir/PERSONAL.md" "$target"
+ln -s "$agents_dir/AGENTS.md" "$target"
 
-# Remove stale symlinks from the old agent-* names when they point here.
+# Remove stale symlinks from old names when they point here.
 for old in "$agents_bin"/agent-*; do
 	[ -L "$old" ] || continue
 	case "$(ls -l "$old")" in
 		*"$repo_dir/bin/"*|*"$repo_dir_logical/bin/"*) rm -f "$old" ;;
+	esac
+done
+for old in PERSONAL.md GO.md USER-DOCS.md ISSUES.md golangci.yml; do
+	path=$agents_dir/$old
+	[ -L "$path" ] || continue
+	case "$(ls -l "$path")" in
+		*"$repo_dir/instructions/"*|*"$repo_dir_logical/instructions/"*) rm -f "$path" ;;
 	esac
 done
 

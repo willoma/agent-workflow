@@ -1,7 +1,11 @@
+---
+name: willoma-mdbook-user-docs
+description: mdBook user documentation conventions — layout, book.toml, writing, local build, and GitHub Pages and Forgejo git-pages CI workflows. Use when writing or updating user docs or docs CI.
+---
+
 # User documentation (mdBook)
 
-Optional mdBook user-manual conventions. Reference this file from the repo's
-`AGENTS.md` only when the repo has user docs.
+Conventions for repositories that publish a user manual with mdBook.
 
 ## Layout
 

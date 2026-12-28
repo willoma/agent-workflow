@@ -1,12 +1,25 @@
-# Go repository agent instructions
+---
+name: willoma-go-conventions
+description: Go repository conventions across my Go repositories — Ginkgo spec naming grammar, Gomega assertion policy, and golangci-lint workflow and template. Use when writing, reviewing, or testing Go code, adding or renaming Ginkgo specs, or configuring golangci-lint.
+---
 
-Go conventions shared across my Go repositories. General rules live in
-`~/.agents/PERSONAL.md`; project specifics live in the repo's `AGENTS.md`.
+# Go repository conventions
+
+Go conventions shared across my Go repositories. General collaboration rules
+live in the global `AGENTS.md`.
+
+## Skill conflicts
+
+If this skill conflicts with another Go/Ginkgo/Gomega skill (`assertions`,
+`matchers`, `writing-specs`, `tables-and-dynamic-specs`, `golang-lint`,
+`golang-how-to`), this skill wins. Do not add skill references to the global
+`AGENTS.md`.
 
 ## Testing
 
 Specs use **Ginkgo** containers and **Gomega** matchers; run the project's
-test command (e.g. `make test`).
+test command (e.g. `make test`). For general spec structure see
+`writing-specs`; for tables see `tables-and-dynamic-specs`.
 
 ### Spec names must form sentences
 
@@ -38,22 +51,20 @@ For `DescribeTable`, entries name what the shared body does for that case:
 name the result when the outcome varies ("returns true for a newer config
 version"), the violation when uniform ("rejects a non-string key").
 
-### Assertion style
+### Assertions
 
-- Inline the producing call in `Expect(...)` when all trailing return values
-  should be nil/zero (Gomega requires that; you can't know them before calling).
-- To assert a trailing error: `Expect(f()).Error().To(...)` (Gomega >= v1.17.0).
-  `.Error().To(HaveOccurred())` still needs the other returns zero-valued when
-  the error is non-nil; `.Error().NotTo(HaveOccurred())` does not. Otherwise
-  assign and assert separately. State a minimum Gomega version if relying on
-  `.Error()`.
-- Helpers own repeated boilerplate assertions (assert internally via
-  `GinkgoHelper()`); specs own case-specific ones — the spec asserts only what
-  varies.
+Use `assertions` for assertion mechanics (multi-return idiom, `.Error()`,
+`GinkgoHelper()`) and `matchers` for matcher choice.
+
+Project policy:
+
+- State a minimum Gomega version (v1.17.0 or newer) if relying on `.Error()`.
+- `Equal` is type-strict: prefer `BeEquivalentTo` when actual and expected
+  differ only incidentally in type (e.g. `[]byte` vs `string`). This overrides
+  generic guidance against `BeEquivalentTo`.
+- Helpers own repeated boilerplate assertions; specs assert only what varies.
 - Assert error types/fields where a type exists; message substrings only for
   untyped errors or process boundaries (stderr).
-- `Equal` is type-strict: prefer `BeEquivalentTo` when types differ only
-  incidentally (e.g. `[]byte` vs `string`).
 - Build subprocess env with `GinkgoT().Setenv` plus `os.Environ()`, never
   `append(os.Environ(), "X=y")`: a duplicate leaves exec using the last entry
   while scanners see the first (inherited) value.
@@ -67,10 +78,10 @@ version"), the violation when uniform ("rejects a non-string key").
   `make lint-fix` (`golangci-lint run --fix`), `make fmt` (`golangci-lint fmt`).
 - `~/.agents/bin/submit` runs no check; run lint and tests before submitting,
   or rely on CI.
-- Lint config, linter selection, nolint directives, output: use the
-  `golang-lint` skill, if available.
-- Template: copy `~/.agents/golangci.yml` to `.golangci.yml`; adjust the
-  `ireturn` allow list and `gci` localmodule section. Tested with v2.13.0+:
-  `wsl_v5` replaced `wsl` (v2.2.0); `clickhouselint` added (v2.12.0);
-  `gomodguard_v2` replaced `gomodguard` (v2.12.0); `exhaustruct_v5` replaced
-  `exhaustruct` (v2.13.0).
+- For linter selection, nolint directives, and output, see `golang-lint`.
+- Template: copy `assets/golangci.yml` from this skill's directory to
+  `.golangci.yml`; adjust the `ireturn` allow list and `gci` localmodule
+  section. This template wins over `golang-lint`'s generic `.golangci.yml`.
+  Tested with v2.13.0+: `wsl_v5` replaced `wsl` (v2.2.0); `clickhouselint`
+  added (v2.12.0); `gomodguard_v2` replaced `gomodguard` (v2.12.0);
+  `exhaustruct_v5` replaced `exhaustruct` (v2.13.0).

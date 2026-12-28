@@ -1,7 +1,9 @@
-# Issue workflow
+---
+name: willoma-issue-workflow
+description: Issue operations on GitHub and Forgejo via ~/.agents/bin/forge — create, read, list, edit, comment, close, assign; blocking dependencies; GitHub-only sub-issues; starting an issue branch from a plan. Use when working with issues or starting an issue.
+---
 
-Optional reference for issue operations, pointed to from
-`~/.agents/PERSONAL.md`; use it when working with issues.
+# Issue workflow
 
 ## Starting an issue
 
