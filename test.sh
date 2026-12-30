@@ -144,6 +144,27 @@ case "$1 $2" in
     esac
     exit 0
     ;;
+  "skills show")
+    if [ "${FAKE_SM_EXISTING:-0}" = 1 ] || [ "$3" = "${FAKE_SM_EXISTING:-}" ]; then
+      if [ "${FAKE_SM_SAME_SOURCE:-0}" = 1 ]; then
+        printf '{"name":"%s","source_ref":"https://github.com/willoma/agent-workflow/tree/main/skills/%s"}\n' "$3" "$3"
+      else
+        printf '{"name":"%s","source_ref":"https://github.com/willoma/agent-workflow"}\n' "$3"
+      fi
+      exit 0
+    fi
+    printf '{"ok":false,"code":"SKILL_NOT_FOUND","message":"not found"}\n' >&2
+    exit 1
+    ;;
+  "skills set-source")
+    case "$5" in
+      *"${FAKE_SM_SETSOURCE_FAIL:-none}"*)
+        printf '{"ok":false,"code":"SET_SOURCE_FAILED","message":"set source failed"}\n' >&2
+        exit 1
+        ;;
+    esac
+    exit 0
+    ;;
   *) exit 0 ;;
 esac
 EOF
@@ -453,9 +474,15 @@ mkdir -p "$tmp/home3"
 : > "$FAKE_LOG"
 (printf 'y\n' | HOME="$tmp/home3" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
 for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
-	grep -q "skills-manager-cli skills install $repo_dir/skills/$skill" "$FAKE_LOG" || fail "install did not pass $skill to skills-manager-cli"
-	grep -q "skills-manager-cli skills update $skill" "$FAKE_LOG" || fail "install did not refresh $skill"
+	url="https://github.com/willoma/agent-workflow/tree/main/skills/$skill"
+	grep -q "skills-manager-cli skills install $url" "$FAKE_LOG" || fail "install did not pass $skill GitHub URL to skills-manager-cli"
 done
+if grep -q 'skills-manager-cli skills update' "$FAKE_LOG"; then
+	fail "fresh install called skills update"
+fi
+if grep -q "$repo_dir/skills/" "$FAKE_LOG"; then
+	fail "install passed a local skill path to skills-manager-cli"
+fi
 if grep -q 'skills-manager-cli skills deploy' "$FAKE_LOG"; then
 	fail "install deployed skills"
 fi
@@ -481,10 +508,32 @@ if [ -s "$FAKE_LOG" ]; then
 	fail "install called skills-manager-cli after a refusal"
 fi
 
-if out=$( (HOME="$tmp/home6" FAKE_SM_UPDATE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
+if out=$( (HOME="$tmp/home6" FAKE_SM_EXISTING=1 FAKE_SM_UPDATE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
 	fail "install ignored a skill update failure"
 fi
 printf '%s' "$out" | grep -q 'could not refresh skill willoma-issue-workflow' || fail "install did not report update failure"
+
+: > "$FAKE_LOG"
+(printf 'y\n' | HOME="$tmp/home7" FAKE_SM_EXISTING=1 PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
+for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
+	url="https://github.com/willoma/agent-workflow/tree/main/skills/$skill"
+	grep -q "skills-manager-cli skills update $skill" "$FAKE_LOG" || fail "existing install did not refresh $skill"
+	grep -q "skills-manager-cli skills set-source --git-url $url $skill" "$FAKE_LOG" || fail "existing install did not re-point $skill"
+done
+if grep -q 'skills-manager-cli skills install' "$FAKE_LOG"; then
+	fail "existing install called skills install"
+fi
+
+if out=$( (HOME="$tmp/home8" FAKE_SM_EXISTING=1 FAKE_SM_SETSOURCE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
+	fail "install ignored a set-source failure"
+fi
+printf '%s' "$out" | grep -q 'could not point skill willoma-issue-workflow' || fail "install did not report set-source failure"
+
+: > "$FAKE_LOG"
+(printf 'y\n' | HOME="$tmp/home9" FAKE_SM_EXISTING=1 FAKE_SM_SAME_SOURCE=1 PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
+if grep -q 'skills-manager-cli skills set-source' "$FAKE_LOG"; then
+	fail "existing install re-pointed an already matching source"
+fi
 pass "install script"
 
 echo "all tests passed"
