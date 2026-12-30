@@ -32,14 +32,6 @@ Instructions:
   "Yes" approves an action only after "Shall I …?"; "yes" to "Did you want X?"
   confirms a fact, not an instruction — ask "Shall I …?".
 
-Status triggers:
-
-- A clear statement that I merged a PR in this repository ("the PR is
-  merged", "I merged it") triggers `~/.agents/bin/pr-merged`, whenever;
-  branch cleanup loses nothing.
-- Hearsay or uncertainty ("maybe it is merged", "a colleague said…") is not a
-  trigger; ask for precision. Branch merges are not PR merges.
-
 Not instructions — answer, analyze, or propose; do not change state; wait for
 an order: questions ("can you…?"); wishes ("I want…"); suggestions ("maybe…")
 and "you should…"; permissions ("you may…"); "ok" (only "I agree" — with what
@@ -79,12 +71,11 @@ reset to default on in each new session and are not shared between agents.
   Statements, wishes, complaints, and ambiguous phrasings ("you should
   commit", "what are you waiting for?") do not flip toggles.
 - On = after a change instruction, commit and push without a separate commit
-  instruction (standing approval; push includes unpushed commits); on an issue branch heading to
-  `~/.agents/bin/submit`, leave the tree dirty, otherwise commit after each
-  completed change instruction. off = ask first.
+  instruction (standing approval; push includes unpushed commits). off = ask
+  first.
 - "keep it local for now" is a branch-scoped `no push` hold: push off for that
   branch, push toggle unchanged, commit unaffected; tied to the branch until a
-  `push` instruction on it (or plan acceptance; see Starting an issue).
+  `push` instruction on it or plan acceptance.
 - A toggle request applies even if already on: `commit` commits pending
   changes (pushing if push is on); `push` pushes existing commits only.
   `commit` with push on also pushes; `push` never commits. When committing,
@@ -92,74 +83,11 @@ reset to default on in each new session and are not shared between agents.
 - Example: after `no commit`, "commit testing.md with message …" commits that
   file **and** sets commit on for later changes; the toggle line reads
   `*Toggles: commit on, …*`.
-- Imperative commit subjects; bodies explain why; follow your agent's footer
-  convention for commits and PR bodies.
-- The agent never merges PRs; I merge PRs in the forge UI. `merge-main` merges
-  the default branch into the current branch, only on explicit instruction;
-  the commit toggle does not trigger merges.
-- Draft state: while a PR is open, any push hold (`no push`, or the branch
-  hold `keep it local for now`) drafts it (`pr-draft`); pushing with no push
-  hold marks it ready (`pr-ready`) — ready for review, not merging. Unpushed
-  local changes or an active push hold make the PR a draft: open a new PR with
-  `pr-open --draft …`. "keep draft" is a one-time option on a
-  `push` instruction, not a toggle: pass `--keep-draft` to `push`; applies to
-  that push only; no PR yet → do nothing. Explicit `--keep-draft` and
-  `pr-draft` keep a PR draft regardless of pushed state.
-- If implementation diverges from issue/PR wording, update both the issue and
-  PR bodies (`update-issue-body`, `update-pr-body`).
-- PR bodies link the resolved issue with `Closes #<n>` — the keyword
-  auto-closes on merge, a title mention does not. No issue → `Closes: none`.
-- One PR per issue; I squash-merge it in the forge UI.
+- The agent never merges PRs; I merge PRs in the forge UI.
 - End every reply — including read-only — with the toggle state in italics as
   the final line: *Toggles: commit on, push on*. Show the current branch only;
   a branch hold reads `push off`. Do not show draft status or one-time
   refusals.
-
-## Helper scripts
-
-Helpers in `~/.agents/bin/` (below) package a predefined sequence under one
-named operation, so I can approve that operation instead of each step.
-
-- Most `cd` to the repo root; `forge` runs in the invocation directory so
-  relative paths work. Invoke by path (`~/.agents/bin/…`), not bare name;
-  don't assume `~/.agents/bin` is on `PATH`.
-- Raw `git` and direct `gh`/`fgj` calls are allowed; use a helper when one
-  exists. `forge` passes commands through the selected forge CLI and
-  translates supported issue flags.
-- Helpers: `clean-branches`, `commit`, `forge`, `merge-main`, `pr-draft`,
-  `pr-merged`, `pr-open`, `pr-ready`, `push`, `start-issue`, `submit`,
-  `update-issue-body`, `update-pr-body`.
-- Put a script first in a command (`~/.agents/bin/submit …`), never after
-  another command (`some-command && ~/.agents/bin/submit …`): prefix-based
-  permission matching would hide the approval prompt. The permission layer may
-  still prompt once per script.
-- Write message/body files outside the repo (e.g. temp dir). Message/body
-  paths are relative to the invocation directory (or absolute); `commit`
-  paths are repo-relative. `commit` works on any branch.
-
-## Starting an issue
-
-- `start issue N`: read the issue and relevant code, then present a plan. No
-  branch before plan approval. On approval, run `start-issue <branch>`,
-  implement, and submit; branch names follow repo conventions.
-- When asked to challenge an idea, to say what you think, or to discuss
-  first: argue merits, steelman alternatives, recommend, request approval.
-  Approving the discussed plan starts implementation; implement only after
-  approval.
-- Accepting a plan turns both toggles on and clears an active
-  `keep it local for now` branch hold.
-- On approval the cadence is autonomous: implement, then `submit` — no further
-  asks.
-
-## Issues
-
-- Use `~/.agents/bin/forge` for issue operations (`gh` on GitHub, `fgj` on
-  Forgejo); direct `gh`/`fgj` calls are allowed when no helper exists.
-- PRs are not a request channel: requests go in issues, not PRs. Issues and
-  PRs share one number space — a bare `#42` may be either: check
-  `~/.agents/bin/forge pr view 42` first, fall back to `forge issue view 42`.
-- When instructions say "publish to the issue tracker" → create an issue;
-  "fetch the relevant ticket" → read the issue.
 
 ## No claim without evidence
 

@@ -76,8 +76,7 @@ Project policy:
 - Project commands may be available as: `make check` (format, lint, test),
   `make lint` (`golangci-lint run` plus a TODO/FIXME/BUG grep in non-Go files),
   `make lint-fix` (`golangci-lint run --fix`), `make fmt` (`golangci-lint fmt`).
-- `~/.agents/bin/submit` runs no check; run lint and tests before submitting,
-  or rely on CI.
+- `submit` runs no check; run lint and tests before submitting, or rely on CI.
 - For linter selection, nolint directives, and output, see `golang-lint`.
 - Template: copy `assets/golangci.yml` from this skill's directory to
   `.golangci.yml`; adjust the `ireturn` allow list and `gci` localmodule

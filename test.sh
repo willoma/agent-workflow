@@ -3,7 +3,7 @@
 set -eu
 
 repo_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
-bin=$repo_dir/bin
+bin=$repo_dir/skills/willoma-issue-workflow/scripts
 tmp=${TMPDIR:-/tmp}/agent-workflow-test.$$
 mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
@@ -122,7 +122,23 @@ case "$*" in
   *) : ;;
 esac
 EOF
-chmod +x "$tmp/fakebin/gh" "$tmp/fakebin/fgj"
+cat > "$tmp/fakebin/skills-manager-cli" <<'EOF'
+#!/bin/sh
+printf 'skills-manager-cli %s\n' "$*" >> "$FAKE_LOG"
+case "$1 $2" in
+  "skills install")
+    case "$3" in
+      *"${FAKE_SM_CONFLICT:-none}"*)
+        printf '{"ok":false,"code":"TARGET_CONFLICT","message":"conflict","details":{"conflicts":[{"path":"%s/SKILL.md","reason":"not ours"}]}}\n' "$3" >&2
+        exit 1
+        ;;
+    esac
+    exit 0
+    ;;
+  *) exit 0 ;;
+esac
+EOF
+chmod +x "$tmp/fakebin/gh" "$tmp/fakebin/fgj" "$tmp/fakebin/skills-manager-cli"
 
 # Git fixture with a bare origin.
 mkdir -p "$tmp/remote.git"
@@ -381,9 +397,13 @@ rm -f "$(git rev-parse --absolute-git-dir)/agent-workflow/provider"
 pass "provider detection"
 
 # 8. install script.
+mkdir -p "$tmp/minpath"
+for c in basename dirname ls mkdir ln rm; do
+	ln -s "$(command -v "$c")" "$tmp/minpath/$c"
+done
 mkdir -p "$tmp/home/.config/devin"
 printf 'old\n' > "$tmp/home/.config/devin/AGENTS.md"
-if (printf 'n\n' | HOME="$tmp/home" "$repo_dir/install.sh") >/dev/null 2>&1; then
+if (printf 'n\n' | HOME="$tmp/home" PATH="$tmp/minpath" "$repo_dir/install.sh") >/dev/null 2>&1; then
 	fail "install accepted a refusal"
 fi
 if [ -e "$tmp/home/.agents" ]; then
@@ -393,15 +413,18 @@ mkdir -p "$tmp/home/.agents/bin"
 ln -s "$repo_dir/bin/commit" "$tmp/home/.agents/bin/agent-old"
 ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/PERSONAL.md"
 ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/GO.md"
-(printf 'y\n' | HOME="$tmp/home" "$repo_dir/install.sh") >/dev/null
-[ -L "$tmp/home/.agents/bin/commit" ] || fail "install symlink commit"
+(printf 'y\n' | HOME="$tmp/home" PATH="$tmp/minpath" "$repo_dir/install.sh") >/dev/null
 [ -L "$tmp/home/.agents/AGENTS.md" ] || fail "install symlink AGENTS"
 for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
 	[ -L "$tmp/home/.agents/skills/$skill" ] || fail "install symlink $skill"
 	[ -f "$tmp/home/.agents/skills/$skill/SKILL.md" ] || fail "installed $skill missing SKILL.md"
 done
 [ -f "$tmp/home/.agents/skills/willoma-go-conventions/assets/golangci.yml" ] || fail "installed go skill missing asset"
+[ -x "$tmp/home/.agents/skills/willoma-issue-workflow/scripts/forge" ] || fail "installed issue skill missing scripts"
 [ -L "$tmp/home/.config/devin/AGENTS.md" ] || fail "install symlink devin AGENTS"
+if [ -e "$tmp/home/.agents/bin/commit" ]; then
+	fail "install created a bin symlink"
+fi
 if [ -L "$tmp/home/.agents/bin/agent-old" ]; then
 	fail "install kept a stale agent-* symlink"
 fi
@@ -409,12 +432,43 @@ if [ -L "$tmp/home/.agents/PERSONAL.md" ] || [ -L "$tmp/home/.agents/GO.md" ]; t
 	fail "install kept stale old-layout symlinks"
 fi
 
-mkdir -p "$tmp/home2/.agents/bin/commit"
-if HOME="$tmp/home2" "$repo_dir/install.sh" >/dev/null 2>&1; then
+mkdir -p "$tmp/home2/.agents/skills/willoma-issue-workflow"
+if HOME="$tmp/home2" PATH="$tmp/minpath" "$repo_dir/install.sh" >/dev/null 2>&1; then
 	fail "install accepted a directory target"
 fi
 if [ -e "$tmp/home2/.config/devin/AGENTS.md" ]; then
 	fail "install partially installed after a directory error"
+fi
+
+mkdir -p "$tmp/home3"
+: > "$FAKE_LOG"
+(printf 'y\n' | HOME="$tmp/home3" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
+for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
+	grep -q "skills-manager-cli skills install $repo_dir/skills/$skill" "$FAKE_LOG" || fail "install did not pass $skill to skills-manager-cli"
+done
+if grep -q 'skills-manager-cli skills deploy' "$FAKE_LOG"; then
+	fail "install deployed skills"
+fi
+if [ -e "$tmp/home3/.agents/skills" ]; then
+	fail "install symlinked skills with skills-manager-cli"
+fi
+[ -L "$tmp/home3/.agents/AGENTS.md" ] || fail "skills-manager install missing AGENTS symlink"
+[ -L "$tmp/home3/.config/devin/AGENTS.md" ] || fail "skills-manager install missing devin AGENTS symlink"
+
+if out=$( (printf 'y\n' | HOME="$tmp/home4" FAKE_SM_CONFLICT=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
+	fail "install ignored a skill conflict"
+fi
+printf '%s' "$out" | grep -q 'willoma-issue-workflow/SKILL.md' || fail "install did not print conflict paths"
+[ -L "$tmp/home4/.agents/AGENTS.md" ] || fail "conflict aborted AGENTS install"
+
+mkdir -p "$tmp/home5/.config/devin"
+printf 'old\n' > "$tmp/home5/.config/devin/AGENTS.md"
+: > "$FAKE_LOG"
+if (printf 'n\n' | HOME="$tmp/home5" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null 2>&1; then
+	fail "install accepted a refusal with skills-manager-cli"
+fi
+if [ -s "$FAKE_LOG" ]; then
+	fail "install called skills-manager-cli after a refusal"
 fi
 pass "install script"
 
