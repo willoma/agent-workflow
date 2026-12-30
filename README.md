@@ -96,7 +96,7 @@ The scripts assume:
 - `merge-main` is named historically; it merges the detected default branch.
 - Forgejo draft prefixes default to `WIP:`/`[WIP]`. Override with `git config agent-workflow.wip-prefixes "WIP:,[WIP]"` when the server uses different prefixes. Draft and ready behave the same on both forges. On Forgejo, `pr-open --draft` creates the PR and then adds the WIP prefix; if the server rejects the prefix, the PR stays ready.
 - The agent never merges PRs; the owner merges PRs in the forge UI. `merge-main` runs only on an explicit instruction.
-- Applying `no commit`, `no push`, or `keep it local for now` with an open PR drafts it immediately; unpushed local changes or an active hold make a new PR a draft (open it with `--draft`). `push` works with `commit` off; pass `--keep-draft` when a hold is active or the tree is dirty. `push --keep-draft` and `pr-draft` keep a PR draft regardless of pushed state.
+- Applying `no commit` or `no push` with an open PR drafts it immediately; unpushed local changes or an off toggle make a new PR a draft (open it with `--draft`). `push` works with `commit` off; pass `--keep-draft` when `commit` or `push` is off or the tree is dirty. `push --keep-draft` and `pr-draft` keep a PR draft regardless of pushed state.
 - Write message and body files outside the repository (e.g. a temp directory); untracked files in the repository fail the clean-tree checks.
 - `submit` path arguments are literal repo-relative file or directory names; `.` covers the whole tree. For renames, pass both paths (or no paths). `commit` passes path arguments to `git add` (pathspecs allowed).
 - Raw `git` and direct `gh`/`fgj` calls are allowed when no helper covers the operation; helpers package multi-step operations under one named approval.
