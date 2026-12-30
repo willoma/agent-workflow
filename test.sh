@@ -64,6 +64,19 @@ case "$*" in
           *) printf '%s\n' "${FAKE_PR_COUNT:-0}" ;;
         esac
         ;;
+      *"--json number,state,mergedAt --jq "*)
+        branch=''
+        prev=''
+        for a in "$@"; do
+          if [ "$prev" = "--head" ]; then
+            branch=$a
+          fi
+          prev=$a
+        done
+        if [ -f "$FAKE_DIR/pr_states.tsv" ]; then
+          awk -F '\t' -v b="$branch" '$1 == b { print $2 "\t" $3 "\t" $4 }' "$FAKE_DIR/pr_states.tsv"
+        fi
+        ;;
       *) : ;;
     esac
     ;;
@@ -100,6 +113,11 @@ case "$*" in
   "repo view --json nameWithOwner --jq .nameWithOwner") cat "$FAKE_DIR/nwo.txt" ;;
   "auth status") cat "$FAKE_DIR/auth.txt" ;;
   "issue create "*) printf 'Issue created: #12\n' ;;
+  "pr list --state all "*)
+    if [ -f "$FAKE_DIR/fgj_pr_states.tsv" ]; then
+      cat "$FAKE_DIR/fgj_pr_states.tsv"
+    fi
+    ;;
   "pr view 1 --json isDraft --jq .isDraft") cat "$FAKE_DIR/pr_draft" ;;
   "pr view 1 --json title --jq .title") cat "$FAKE_DIR/pr_title" ;;
   "pr edit 1 --title "*)
@@ -237,6 +255,73 @@ if git ls-remote --exit-code --heads origin merged-ok >/dev/null 2>&1; then
 	fail "clean-branches kept remote merged-ok"
 fi
 pass "clean-branches safety"
+
+# 3b. pr-merged verifies the current branch PR is merged.
+git switch -qc pr-merged-open main
+printf 'open\n' > pm-open.txt
+git add pm-open.txt
+git commit -qm pm-open
+git push -qu origin pr-merged-open
+
+git switch -qc pr-merged-none main
+printf 'none\n' > pm-none.txt
+git add pm-none.txt
+git commit -qm pm-none
+git push -qu origin pr-merged-none
+
+git switch -qc pr-merged-closed main
+printf 'closed\n' > pm-closed.txt
+git add pm-closed.txt
+git commit -qm pm-closed
+git push -qu origin pr-merged-closed
+
+git switch -qc pr-merged-ok main
+printf 'merged\n' > pm-merged.txt
+git add pm-merged.txt
+git commit -qm pm-merged
+git push -qu origin pr-merged-ok
+sha_pm_ok=$(git rev-parse pr-merged-ok)
+printf 'pr-merged-ok\towner\t%s\n' "$sha_pm_ok" >> "$tmp/fakedata/closed.tsv"
+printf 'pr-merged-open\t105\tOPEN\t\npr-merged-closed\t106\tCLOSED\t\npr-merged-ok\t107\tMERGED\t2026-01-01T00:00:00Z\n' > "$tmp/fakedata/pr_states.tsv"
+
+git switch -q pr-merged-open
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/pr-merged" >/dev/null 2>"$tmp/pm.err"; then
+	fail "pr-merged accepted an open PR"
+fi
+grep -q "branch 'pr-merged-open' has no merged PR (PR #105 is open)" "$tmp/pm.err" ||
+	fail "pr-merged open PR message: $(cat "$tmp/pm.err")"
+[ "$(git symbolic-ref --short HEAD)" = pr-merged-open ] || fail "pr-merged switched branches on open PR"
+git show-ref --verify --quiet refs/heads/pr-merged-ok || fail "pr-merged cleaned branches on open PR"
+
+git switch -q pr-merged-none
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/pr-merged" >/dev/null 2>"$tmp/pm.err"; then
+	fail "pr-merged accepted a branch without a PR"
+fi
+grep -q "branch 'pr-merged-none' has no merged PR (no PR)" "$tmp/pm.err" ||
+	fail "pr-merged no-PR message: $(cat "$tmp/pm.err")"
+[ "$(git symbolic-ref --short HEAD)" = pr-merged-none ] || fail "pr-merged switched branches without a PR"
+
+git switch -q pr-merged-closed
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/pr-merged" >/dev/null 2>"$tmp/pm.err"; then
+	fail "pr-merged accepted a closed unmerged PR"
+fi
+grep -q "branch 'pr-merged-closed' has no merged PR (PR #106 is closed without merging)" "$tmp/pm.err" ||
+	fail "pr-merged closed PR message: $(cat "$tmp/pm.err")"
+[ "$(git symbolic-ref --short HEAD)" = pr-merged-closed ] || fail "pr-merged switched branches on closed PR"
+
+git switch -q pr-merged-open
+printf '105\tpr-merged-open\topen\t\n106\tpr-merged-closed\tclosed\t\n107\tpr-merged-ok\tclosed\t2026-01-01T00:00:00Z\n' > "$tmp/fakedata/fgj_pr_states.tsv"
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=forgejo "$bin/pr-merged" >/dev/null 2>"$tmp/pm-fgj.err"; then
+	fail "pr-merged (forgejo) accepted an open PR"
+fi
+grep -q "branch 'pr-merged-open' has no merged PR (PR #105 is open)" "$tmp/pm-fgj.err" ||
+	fail "pr-merged (forgejo) open PR message: $(cat "$tmp/pm-fgj.err")"
+
+git switch -q pr-merged-ok
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/pr-merged" >/dev/null
+[ "$(git symbolic-ref --short HEAD)" = main ] || fail "pr-merged did not switch to the default branch"
+git show-ref --verify --quiet refs/heads/pr-merged-ok && fail "pr-merged did not clean the merged branch"
+pass "pr-merged verification"
 
 # 4. submit: dirty tree, clean already-pushed, nothing to submit.
 git switch -qc 42-test main

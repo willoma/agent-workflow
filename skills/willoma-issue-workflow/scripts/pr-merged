@@ -22,6 +22,39 @@ if [ -n "$(git status --porcelain)" ]; then
 	exit 1
 fi
 
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null) || {
+	echo "pr-merged: not on a branch" >&2
+	exit 1
+}
+
+rc=0
+pr=$(forge_branch_pr_state "$branch") || rc=$?
+case "$rc" in
+	0) ;;
+	1)
+		echo "pr-merged: branch '$branch' has no merged PR (no PR)" >&2
+		exit 1
+		;;
+	*)
+		echo "pr-merged: could not query pull request state for branch '$branch'" >&2
+		exit 1
+		;;
+esac
+set -- $pr
+pr_number=$1
+pr_state=$2
+case "$pr_state" in
+	merged) ;;
+	open)
+		echo "pr-merged: branch '$branch' has no merged PR (PR #$pr_number is open)" >&2
+		exit 1
+		;;
+	closed)
+		echo "pr-merged: branch '$branch' has no merged PR (PR #$pr_number is closed without merging)" >&2
+		exit 1
+		;;
+esac
+
 git switch "$(default_branch)"
 git pull --ff-only
 "$script_dir/clean-branches"

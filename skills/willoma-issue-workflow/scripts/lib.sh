@@ -310,6 +310,45 @@ forge_branch_has_open_pr() {
 	esac
 }
 
+# Print "<number>\t<state>" for the branch's latest PR, where state is
+# open, merged, or closed; return 1 when the branch has no PR, 2 on lookup error.
+forge_branch_pr_state() {
+	_aw_prs_branch=$1
+	_aw_prs_line=''
+	case "$(forge_provider)" in
+		github)
+			_aw_prs=$(forge pr list --head "$_aw_prs_branch" --state all --limit 200 \
+				--json number,state,mergedAt \
+				--jq '.[] | [.number, (.state // ""), (.mergedAt // "")] | @tsv' 2>/dev/null) || return 2
+			_aw_prs_line=$(printf '%s\n' "$_aw_prs" | awk -F '\t' '
+				$1 + 0 >= max { max = $1 + 0; line = $0 }
+				END { if (line != "") print line }')
+			_aw_prs_number=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print $1 }')
+			_aw_prs_state=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print tolower($2) }')
+			_aw_prs_merged=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print $3 }')
+			;;
+		forgejo)
+			_aw_prs=$(forge pr list --state all --limit 0 --json number,headRefName,state,mergedAt \
+				--jq '.[] | [.number, .headRefName, (.state // ""), (.mergedAt // "")] | @tsv' 2>/dev/null) || return 2
+			_aw_prs_line=$(printf '%s\n' "$_aw_prs" | awk -F '\t' -v b="$_aw_prs_branch" '
+				$2 == b && $1 + 0 >= max { max = $1 + 0; line = $0 }
+				END { if (line != "") print line }')
+			_aw_prs_number=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print $1 }')
+			_aw_prs_state=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print tolower($3) }')
+			_aw_prs_merged=$(printf '%s\n' "$_aw_prs_line" | awk -F '\t' '{ print $4 }')
+			;;
+	esac
+	[ -n "$_aw_prs_line" ] || return 1
+	if [ -n "$_aw_prs_merged" ] || [ "$_aw_prs_state" = merged ]; then
+		_aw_prs_kind=merged
+	elif [ "$_aw_prs_state" = open ]; then
+		_aw_prs_kind=open
+	else
+		_aw_prs_kind=closed
+	fi
+	printf '%s\t%s\n' "$_aw_prs_number" "$_aw_prs_kind"
+}
+
 forge_pr_is_draft() {
 	case "$(forge_provider)" in
 		github)
