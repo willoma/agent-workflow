@@ -57,7 +57,7 @@ git config agent-workflow.forge forgejo
 ## Agent instructions
 
 - `instructions/AGENTS.md` — global collaboration contract: answer first and act on approval, correcting false premises, commit/push toggle protocol, discussing before implementing, no claim without evidence, no speculative defensive code, and communication preferences. Installed as the agent's global rules file, so it is always on in every repository.
-- `skills/willoma-go-conventions/` — Go conventions: Ginkgo spec naming, Gomega assertion policy, golangci-lint workflow and template (`assets/golangci.yml`, tested with golangci-lint v2.13.0+). References `assertions`, `matchers`, `writing-specs`, `tables-and-dynamic-specs`, `golang-lint`, `golang-how-to`; on conflict with those skills, this skill wins.
+- `skills/willoma-go-conventions/` — Go conventions: Ginkgo spec naming, Gomega assertion policy, alphabetical declaration order, golangci-lint workflow and template (`assets/golangci.yml`, tested with golangci-lint v2.13.0+). References `assertions`, `matchers`, `writing-specs`, `tables-and-dynamic-specs`, `golang-lint`, `golang-how-to`; on conflict with those skills, this skill wins.
 - `skills/willoma-issue-workflow/` — commit/push/PR and issue workflow: helpers under `scripts/`, status triggers, starting an issue branch from a plan, commit style and PR lifecycle, forge issue commands, blocking, GitHub-only sub-issues.
 - `skills/willoma-mdbook-user-docs/` — mdBook user-manual layout, `book.toml`, writing, local build, GitHub Pages and Forgejo git-pages CI.
 

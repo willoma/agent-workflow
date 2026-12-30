@@ -1,6 +1,6 @@
 ---
 name: willoma-go-conventions
-description: Go repository conventions across my Go repositories — Ginkgo spec naming grammar, Gomega assertion policy, and golangci-lint workflow and template. Use when writing, reviewing, or testing Go code, adding or renaming Ginkgo specs, or configuring golangci-lint.
+description: Go repository conventions across my Go repositories — Ginkgo spec naming grammar, Gomega assertion policy, alphabetical declaration order, and golangci-lint workflow and template. Use when writing, reviewing, or testing Go code, adding or renaming Ginkgo specs, ordering declarations, or configuring golangci-lint.
 ---
 
 # Go repository conventions
@@ -50,6 +50,12 @@ Project policy:
 - Helpers own repeated boilerplate assertions; specs assert only what varies.
 - Assert error types/fields where a type exists; message substrings only for untyped errors or process boundaries (stderr).
 - Build subprocess env with `GinkgoT().Setenv` plus `os.Environ()`, never `append(os.Environ(), "X=y")`: a duplicate leaves exec using the last entry while scanners see the first (inherited) value.
+
+## Alphabetical order for unordered declarations
+
+Sort alphabetically when declaration order carries no meaning: const/var blocks, enum values, switch cases (`default` last), map keys, and sibling functions/methods within a group.
+
+Keep semantic order as is: display, init/priority, validation, config/schema fields, scenario-grouped test tables, concept-grouped cases. When in doubt, group by purpose and sort within each group.
 
 ## Linting and formatting
 
