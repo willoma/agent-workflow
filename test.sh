@@ -135,6 +135,15 @@ case "$1 $2" in
     esac
     exit 0
     ;;
+  "skills update")
+    case "$3" in
+      *"${FAKE_SM_UPDATE_FAIL:-none}"*)
+        printf '{"ok":false,"code":"UPDATE_FAILED","message":"update failed"}\n' >&2
+        exit 1
+        ;;
+    esac
+    exit 0
+    ;;
   *) exit 0 ;;
 esac
 EOF
@@ -445,6 +454,7 @@ mkdir -p "$tmp/home3"
 (printf 'y\n' | HOME="$tmp/home3" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
 for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
 	grep -q "skills-manager-cli skills install $repo_dir/skills/$skill" "$FAKE_LOG" || fail "install did not pass $skill to skills-manager-cli"
+	grep -q "skills-manager-cli skills update $skill" "$FAKE_LOG" || fail "install did not refresh $skill"
 done
 if grep -q 'skills-manager-cli skills deploy' "$FAKE_LOG"; then
 	fail "install deployed skills"
@@ -470,6 +480,11 @@ fi
 if [ -s "$FAKE_LOG" ]; then
 	fail "install called skills-manager-cli after a refusal"
 fi
+
+if out=$( (HOME="$tmp/home6" FAKE_SM_UPDATE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
+	fail "install ignored a skill update failure"
+fi
+printf '%s' "$out" | grep -q 'could not refresh skill willoma-issue-workflow' || fail "install did not report update failure"
 pass "install script"
 
 echo "all tests passed"

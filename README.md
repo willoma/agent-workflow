@@ -25,7 +25,7 @@ skills-manager-cli skills deploy --agent devin willoma-issue-workflow  # repeat 
 ./install.sh
 ```
 
-If `skills-manager-cli` is reachable, it installs the skills into Skills Manager and does not deploy them. Otherwise it symlinks them into `~/.agents/skills/`. In both cases it symlinks `instructions/AGENTS.md` to `~/.agents/AGENTS.md` and `~/.config/devin/AGENTS.md`.
+If `skills-manager-cli` is reachable, it installs the skills into Skills Manager and refreshes already-installed copies with `skills update`; it does not deploy them. Otherwise it symlinks them into `~/.agents/skills/`. In both cases it symlinks `instructions/AGENTS.md` to `~/.agents/AGENTS.md` and `~/.config/devin/AGENTS.md`.
 
 It asks before overwriting existing AGENTS targets; if you refuse, it installs nothing. A real directory target is refused. A skill conflict reported by Skills Manager prints the paths and fails that skill without overwriting. Stale symlinks from older layouts (`PERSONAL.md`, `GO.md`, `USER-DOCS.md`, `ISSUES.md`, `golangci.yml`, `agent-*` helpers) are removed when they point into this repository.
 

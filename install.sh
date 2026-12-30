@@ -68,12 +68,18 @@ failed=0
 if [ "$use_skills_manager" -eq 1 ]; then
 	for d in "$repo_dir"/skills/*; do
 		[ -d "$d" ] || continue
-		if out=$(skills-manager-cli skills install "$d" 2>&1); then
-			printf 'install: installed skill %s\n' "$(basename "$d")"
-		else
-			printf 'install: could not install skill %s:\n%s\n' "$(basename "$d")" "$out" >&2
+		name=$(basename "$d")
+		if ! out=$(skills-manager-cli skills install "$d" 2>&1); then
+			printf 'install: could not install skill %s:\n%s\n' "$name" "$out" >&2
 			failed=1
+			continue
 		fi
+		if ! out=$(skills-manager-cli skills update "$name" 2>&1); then
+			printf 'install: could not refresh skill %s:\n%s\n' "$name" "$out" >&2
+			failed=1
+			continue
+		fi
+		printf 'install: installed skill %s\n' "$name"
 	done
 	mkdir -p "$agents_dir" "$devin_dir"
 else
