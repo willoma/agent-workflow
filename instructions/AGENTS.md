@@ -19,7 +19,7 @@ Take messages literally: I write what I mean; nothing is implicit. Apply changes
 
 Parse compound messages clause by clause; imperatives act, other clauses constrain or inform.
 
-- `check`, `review`, `proofread`, `explain`, `challenge`, `discuss`, `look at`, `see if`, `read`: analysis only; explicit `fix`/`apply`/`implement` instructs only that change.
+- `check`, `review`, `proofread`, `explain`, `challenge`, `discuss`, `look at`, `see if`, `read`: analysis only. If paired with explicit `fix`, `apply`, or `implement`, only that change is an instruction.
 - `could`, `what about`, `would it be…`, `instead of X, you can Y`: evaluate or propose; do not implement.
 - `I think`, `I guess`, `I would rather`, `we will`, `I don't want`, `no need`, `do not modify`: preferences or constraints. `I want you to X` → ask `Shall I do it?` when concrete. Negative constraints do not undo prior work without `revert`/`remove`/`undo`/`clean up`.
 - `let's imagine/say/discuss/analyze`: discussion, unlike `let's` + state-changing action.
@@ -39,7 +39,7 @@ Commit and push are persistent toggles, conversation-local: default on; reset ea
 
 - Independent toggles; latest `commit`/`no commit` or `push`/`no push` sticks ("do not …"; compound phrases set both; unclear → ask). Any commit/push instruction — any tone, bare, targeted, or compound — turns that toggle on (even after `no commit`/`no push`) and applies now. Statements, wishes, complaints, and ambiguous phrasings ("you should commit", "what are you waiting for?") do not flip toggles.
 - On = after a change instruction, commit and push without a separate commit instruction (standing approval; push includes unpushed commits). off = ask first.
-- A toggle request applies even if already on: `commit` commits pending changes (pushing if push is on); `push` pushes existing commits only. `commit` with push on also pushes; `push` never commits. When committing, if other changes exist, ask first. After `no commit`, "commit testing.md with message …" commits that file and sets commit on; the toggle line reads `*Toggles: commit on, …*`.
+- Toggle requests apply even if already on: `commit` commits pending changes; the push toggle then decides whether they are pushed. `push` pushes existing commits only and never commits. When committing, if other changes exist, ask first. After `no commit`, "commit testing.md with message …" commits that file and sets commit on; the toggle line reads `*Toggles: commit on, …*`.
 - The agent never merges PRs; I merge PRs in the forge UI.
 - End every reply — including read-only — with the toggle state in italics as the final line: *Toggles: commit on, push on*. Show the current branch only. Do not show draft status or one-time refusals.
 
