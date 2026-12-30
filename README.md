@@ -1,6 +1,6 @@
 # agent-workflow
 
-A set of shared agent instructions for working with me across repositories, plus small POSIX shell helpers for the GitHub or Forgejo issue/PR workflow.
+A set of shared agent instructions written for my workflow, plus small POSIX shell helpers for the GitHub or Forgejo issue/PR workflow.
 
 ## Features
 
