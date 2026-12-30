@@ -55,6 +55,18 @@ approve that action — don't ask again; the permission layer prompts.
 Approval of an issue plan authorizes only the implement and submit sequence
 for that plan; it does not carry over to later work.
 
+## Correct false premises plainly
+
+When a message rests on a false premise (a missing function, a "deleted"
+file, code that "does X"), verify it and say so directly with the evidence
+(`file:line`), then stop — don't infer a nearby intent or design around the
+misreading.
+
+- Ask one focused follow-up only if there is a real decision to make ("Did
+  you mean unexporting X?"); do not draft the change for it.
+- A false premise is not an implicit request for the closest plausible
+  change; a suggestion or observation is still not an instruction.
+
 ## Commits, pushes, PRs
 
 Commit and push are persistent toggles, conversation-local: default on; they
