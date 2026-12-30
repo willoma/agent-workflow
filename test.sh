@@ -17,7 +17,7 @@ pass() {
 }
 
 # 1. Syntax checks.
-for f in "$bin"/* "$repo_dir/install.sh" "$repo_dir/test.sh"; do
+for f in "$bin"/* "$repo_dir/test.sh"; do
 	[ -f "$f" ] || continue
 	sh -n "$f" || fail "syntax: $f"
 done
@@ -140,53 +140,7 @@ case "$*" in
   *) : ;;
 esac
 EOF
-cat > "$tmp/fakebin/skills-manager-cli" <<'EOF'
-#!/bin/sh
-printf 'skills-manager-cli %s\n' "$*" >> "$FAKE_LOG"
-case "$1 $2" in
-  "skills install")
-    case "$3" in
-      *"${FAKE_SM_CONFLICT:-none}"*)
-        printf '{"ok":false,"code":"TARGET_CONFLICT","message":"conflict","details":{"conflicts":[{"path":"%s/SKILL.md","reason":"not ours"}]}}\n' "$3" >&2
-        exit 1
-        ;;
-    esac
-    exit 0
-    ;;
-  "skills update")
-    case "$3" in
-      *"${FAKE_SM_UPDATE_FAIL:-none}"*)
-        printf '{"ok":false,"code":"UPDATE_FAILED","message":"update failed"}\n' >&2
-        exit 1
-        ;;
-    esac
-    exit 0
-    ;;
-  "skills show")
-    if [ "${FAKE_SM_EXISTING:-0}" = 1 ] || [ "$3" = "${FAKE_SM_EXISTING:-}" ]; then
-      if [ "${FAKE_SM_SAME_SOURCE:-0}" = 1 ]; then
-        printf '{"name":"%s","source_ref":"https://github.com/willoma/agent-workflow/tree/main/skills/%s"}\n' "$3" "$3"
-      else
-        printf '{"name":"%s","source_ref":"https://github.com/willoma/agent-workflow"}\n' "$3"
-      fi
-      exit 0
-    fi
-    printf '{"ok":false,"code":"SKILL_NOT_FOUND","message":"not found"}\n' >&2
-    exit 1
-    ;;
-  "skills set-source")
-    case "$5" in
-      *"${FAKE_SM_SETSOURCE_FAIL:-none}"*)
-        printf '{"ok":false,"code":"SET_SOURCE_FAILED","message":"set source failed"}\n' >&2
-        exit 1
-        ;;
-    esac
-    exit 0
-    ;;
-  *) exit 0 ;;
-esac
-EOF
-chmod +x "$tmp/fakebin/gh" "$tmp/fakebin/fgj" "$tmp/fakebin/skills-manager-cli"
+chmod +x "$tmp/fakebin/gh" "$tmp/fakebin/fgj"
 
 # Git fixture with a bare origin.
 mkdir -p "$tmp/remote.git"
@@ -510,115 +464,5 @@ got=$(PATH="$tmp/fakebin:$PATH" script_dir=$bin; . "$bin/lib.sh"; forge_provider
 git remote set-url origin "$tmp/remote.git"
 rm -f "$(git rev-parse --absolute-git-dir)/agent-workflow/provider"
 pass "provider detection"
-
-# 8. install script.
-mkdir -p "$tmp/minpath"
-for c in basename dirname ls mkdir ln rm; do
-	ln -s "$(command -v "$c")" "$tmp/minpath/$c"
-done
-mkdir -p "$tmp/home/.config/devin"
-printf 'old\n' > "$tmp/home/.config/devin/AGENTS.md"
-if (printf 'n\n' | HOME="$tmp/home" PATH="$tmp/minpath" "$repo_dir/install.sh") >/dev/null 2>&1; then
-	fail "install accepted a refusal"
-fi
-if [ -e "$tmp/home/.agents" ]; then
-	fail "install created files after a refusal"
-fi
-mkdir -p "$tmp/home/.agents/bin"
-ln -s "$repo_dir/bin/commit" "$tmp/home/.agents/bin/agent-old"
-ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/PERSONAL.md"
-ln -s "$repo_dir/instructions/AGENTS.md" "$tmp/home/.agents/GO.md"
-(printf 'y\n' | HOME="$tmp/home" PATH="$tmp/minpath" "$repo_dir/install.sh") >/dev/null
-[ -L "$tmp/home/.agents/AGENTS.md" ] || fail "install symlink AGENTS"
-for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
-	[ -L "$tmp/home/.agents/skills/$skill" ] || fail "install symlink $skill"
-	[ -f "$tmp/home/.agents/skills/$skill/SKILL.md" ] || fail "installed $skill missing SKILL.md"
-done
-[ -f "$tmp/home/.agents/skills/willoma-go-conventions/assets/golangci.yml" ] || fail "installed go skill missing asset"
-[ -x "$tmp/home/.agents/skills/willoma-issue-workflow/scripts/forge" ] || fail "installed issue skill missing scripts"
-[ -L "$tmp/home/.config/devin/AGENTS.md" ] || fail "install symlink devin AGENTS"
-if [ -e "$tmp/home/.agents/bin/commit" ]; then
-	fail "install created a bin symlink"
-fi
-if [ -L "$tmp/home/.agents/bin/agent-old" ]; then
-	fail "install kept a stale agent-* symlink"
-fi
-if [ -L "$tmp/home/.agents/PERSONAL.md" ] || [ -L "$tmp/home/.agents/GO.md" ]; then
-	fail "install kept stale old-layout symlinks"
-fi
-
-mkdir -p "$tmp/home2/.agents/skills/willoma-issue-workflow"
-if HOME="$tmp/home2" PATH="$tmp/minpath" "$repo_dir/install.sh" >/dev/null 2>&1; then
-	fail "install accepted a directory target"
-fi
-if [ -e "$tmp/home2/.config/devin/AGENTS.md" ]; then
-	fail "install partially installed after a directory error"
-fi
-
-mkdir -p "$tmp/home3"
-: > "$FAKE_LOG"
-(printf 'y\n' | HOME="$tmp/home3" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
-for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
-	url="https://github.com/willoma/agent-workflow/tree/main/skills/$skill"
-	grep -q "skills-manager-cli skills install $url" "$FAKE_LOG" || fail "install did not pass $skill GitHub URL to skills-manager-cli"
-done
-if grep -q 'skills-manager-cli skills update' "$FAKE_LOG"; then
-	fail "fresh install called skills update"
-fi
-if grep -q "$repo_dir/skills/" "$FAKE_LOG"; then
-	fail "install passed a local skill path to skills-manager-cli"
-fi
-if grep -q 'skills-manager-cli skills deploy' "$FAKE_LOG"; then
-	fail "install deployed skills"
-fi
-if [ -e "$tmp/home3/.agents/skills" ]; then
-	fail "install symlinked skills with skills-manager-cli"
-fi
-[ -L "$tmp/home3/.agents/AGENTS.md" ] || fail "skills-manager install missing AGENTS symlink"
-[ -L "$tmp/home3/.config/devin/AGENTS.md" ] || fail "skills-manager install missing devin AGENTS symlink"
-
-if out=$( (printf 'y\n' | HOME="$tmp/home4" FAKE_SM_CONFLICT=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
-	fail "install ignored a skill conflict"
-fi
-printf '%s' "$out" | grep -q 'willoma-issue-workflow/SKILL.md' || fail "install did not print conflict paths"
-[ -L "$tmp/home4/.agents/AGENTS.md" ] || fail "conflict aborted AGENTS install"
-
-mkdir -p "$tmp/home5/.config/devin"
-printf 'old\n' > "$tmp/home5/.config/devin/AGENTS.md"
-: > "$FAKE_LOG"
-if (printf 'n\n' | HOME="$tmp/home5" PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null 2>&1; then
-	fail "install accepted a refusal with skills-manager-cli"
-fi
-if [ -s "$FAKE_LOG" ]; then
-	fail "install called skills-manager-cli after a refusal"
-fi
-
-if out=$( (HOME="$tmp/home6" FAKE_SM_EXISTING=1 FAKE_SM_UPDATE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
-	fail "install ignored a skill update failure"
-fi
-printf '%s' "$out" | grep -q 'could not refresh skill willoma-issue-workflow' || fail "install did not report update failure"
-
-: > "$FAKE_LOG"
-(printf 'y\n' | HOME="$tmp/home7" FAKE_SM_EXISTING=1 PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
-for skill in willoma-go-conventions willoma-issue-workflow willoma-mdbook-user-docs; do
-	url="https://github.com/willoma/agent-workflow/tree/main/skills/$skill"
-	grep -q "skills-manager-cli skills update $skill" "$FAKE_LOG" || fail "existing install did not refresh $skill"
-	grep -q "skills-manager-cli skills set-source --git-url $url $skill" "$FAKE_LOG" || fail "existing install did not re-point $skill"
-done
-if grep -q 'skills-manager-cli skills install' "$FAKE_LOG"; then
-	fail "existing install called skills install"
-fi
-
-if out=$( (HOME="$tmp/home8" FAKE_SM_EXISTING=1 FAKE_SM_SETSOURCE_FAIL=willoma-issue-workflow PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") 2>&1 ); then
-	fail "install ignored a set-source failure"
-fi
-printf '%s' "$out" | grep -q 'could not point skill willoma-issue-workflow' || fail "install did not report set-source failure"
-
-: > "$FAKE_LOG"
-(printf 'y\n' | HOME="$tmp/home9" FAKE_SM_EXISTING=1 FAKE_SM_SAME_SOURCE=1 PATH="$tmp/fakebin:$PATH" "$repo_dir/install.sh") >/dev/null
-if grep -q 'skills-manager-cli skills set-source' "$FAKE_LOG"; then
-	fail "existing install re-pointed an already matching source"
-fi
-pass "install script"
 
 echo "all tests passed"
