@@ -74,7 +74,8 @@ git config agent-workflow.forge forgejo
 - `instructions/AGENTS.md` — global collaboration contract: answer first and
   act on approval, commit/push toggle protocol, commit style, PR lifecycle,
   issue/PR conventions, discussing before implementing, no claim without
-  evidence, communication preferences, and helper invocation. Installed as
+  evidence, no speculative defensive code, communication preferences, and
+  helper invocation. Installed as
   `~/.agents/AGENTS.md` and symlinked to `~/.config/devin/AGENTS.md`, so it is
   always on in every repository.
 - `skills/willoma-go-conventions/` — Go conventions: Ginkgo spec naming,

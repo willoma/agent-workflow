@@ -169,6 +169,33 @@ named operation, so I can approve that operation instead of each step.
 - Reproduce CI failures under CI's conditions (env vars, flags), never
   assuming local == runner.
 
+## No speculative defensive code
+
+Trust the invariants the code already establishes — constructors, unexported
+fields, validated inputs, types — and don't add branches for states they rule
+out.
+
+- Every guard must name the concrete reachable failure it prevents (a real
+  input, boundary, or test); if you can't name one, delete it. A guard that
+  stays for a non-obvious reachable case gets a one-line comment naming it.
+- Don't add nil/zero fallbacks for values constructors require (a nil
+  `context.Context`, an unregistered flag, a missing required field): fail
+  loudly instead of substituting a default that hides a broken invariant.
+- Prefer making invalid states unrepresentable (unexported fields +
+  constructors, typed enums) over runtime checks; document or test the zero
+  value contract accordingly.
+- Keep error handling and defensive code at boundaries where failures can
+  actually occur: user input (YAML, CLI, paths), I/O, external processes, and
+  deliberately supported zero values (e.g. `sync.Mutex`). When a linter flags
+  an error that cannot happen, fix it in the linter configuration (e.g.
+  errcheck `exclude-functions`) or a narrow `nolint` stating the invariant —
+  not with dead runtime fallbacks.
+- Switch over your own enums without a `default`, so a new variant fails
+  compilation or the exhaustive linter.
+
+Review question for every fallback: "What concrete input reaches this branch?
+Show the test."
+
 ## Communication and presentation
 
 Format for attention and working memory:
