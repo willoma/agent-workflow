@@ -66,16 +66,29 @@ fi
 
 failed=0
 if [ "$use_skills_manager" -eq 1 ]; then
+	github_base=https://github.com/willoma/agent-workflow
 	for d in "$repo_dir"/skills/*; do
 		[ -d "$d" ] || continue
 		name=$(basename "$d")
-		if ! out=$(skills-manager-cli skills install "$d" 2>&1); then
-			printf 'install: could not install skill %s:\n%s\n' "$name" "$out" >&2
-			failed=1
+		url=$github_base/tree/main/skills/$name
+		if show=$(skills-manager-cli skills show "$name" 2>/dev/null); then
+			if ! out=$(skills-manager-cli skills update "$name" 2>&1); then
+				printf 'install: could not refresh skill %s:\n%s\n' "$name" "$out" >&2
+				failed=1
+				continue
+			fi
+			if ! printf '%s' "$show" | grep '"source_ref"' | grep -F "$url" >/dev/null 2>&1; then
+				if ! out=$(skills-manager-cli skills set-source --git-url "$url" "$name" 2>&1); then
+					printf 'install: could not point skill %s at %s:\n%s\n' "$name" "$url" "$out" >&2
+					failed=1
+					continue
+				fi
+			fi
+			printf 'install: updated skill %s (%s)\n' "$name" "$url"
 			continue
 		fi
-		if ! out=$(skills-manager-cli skills update "$name" 2>&1); then
-			printf 'install: could not refresh skill %s:\n%s\n' "$name" "$out" >&2
+		if ! out=$(skills-manager-cli skills install "$url" 2>&1); then
+			printf 'install: could not install skill %s:\n%s\n' "$name" "$out" >&2
 			failed=1
 			continue
 		fi
