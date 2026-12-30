@@ -383,6 +383,15 @@ forge_wip_prefixes() {
 	printf '%s\n' "$_aw_prefixes"
 }
 
+forge_wip_draft_prefix() {
+	_aw_prefix=$(forge_wip_prefixes | awk -F, '{ print $1 }')
+	case "$_aw_prefix" in
+		*' ') ;;
+		*) _aw_prefix="$_aw_prefix " ;;
+	esac
+	printf '%s\n' "$_aw_prefix"
+}
+
 forge_pr_draft() {
 	case "$(forge_provider)" in
 		github)
@@ -402,11 +411,7 @@ forge_pr_draft() {
 				return 0
 			fi
 			_aw_pr_title=$(forge pr view "$_aw_pr_n" --json title --jq .title) || exit 1
-			_aw_prefix=$(forge_wip_prefixes | awk -F, '{ print $1 }')
-			case "$_aw_prefix" in
-				*' ') ;;
-				*) _aw_prefix="$_aw_prefix " ;;
-			esac
+			_aw_prefix=$(forge_wip_draft_prefix)
 			forge pr edit "$_aw_pr_n" --title "$_aw_prefix$_aw_pr_title" || exit 1
 			_aw_pr_draft=$(forge pr view "$_aw_pr_n" --json isDraft --jq .isDraft) || exit 1
 			if [ "$_aw_pr_draft" != true ]; then

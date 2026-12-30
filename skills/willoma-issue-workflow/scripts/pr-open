@@ -121,9 +121,11 @@ case "$(forge_provider)" in
 		fi
 		;;
 	forgejo)
-		forge pr create -t "$title" -F "$body_file"
 		if [ "$draft" -eq 1 ]; then
-			forge_pr_draft
+			wip_prefix=$(forge_wip_draft_prefix)
+			forge pr create -t "$wip_prefix$title" -F "$body_file"
+		else
+			forge pr create -t "$title" -F "$body_file"
 		fi
 		;;
 esac

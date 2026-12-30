@@ -373,6 +373,21 @@ grep -q 'could not query origin' "$tmp/pr.err" || fail "pr-open masked ls-remote
 git remote set-url origin "$tmp/remote.git"
 pass "pr-open checks"
 
+# 5b. Forgejo draft pull requests are created with a WIP title.
+git switch -qc 49-forgejo-draft main
+printf 'draft\n' > draft.txt
+git add draft.txt
+git commit -qm draft
+git push -qu origin 49-forgejo-draft
+printf 'Closes #49\n' > "$tmp/body49.txt"
+: > "$FAKE_LOG"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=forgejo "$bin/pr-open" --draft 49 "Fix thing" "$tmp/body49.txt" >/dev/null
+grep -q 'fgj pr create -t WIP: Fix thing -F' "$FAKE_LOG" || fail "forgejo draft PR did not use a WIP title"
+if grep -q 'fgj pr edit' "$FAKE_LOG"; then
+	fail "forgejo draft PR title was edited after creation"
+fi
+pass "forgejo draft pr-open"
+
 # 6. push draft handling.
 : > "$FAKE_LOG"
 FAKE_PR_COUNT=1 FAKE_IS_DRAFT=true PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/push" >/dev/null
