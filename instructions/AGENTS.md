@@ -12,6 +12,7 @@ Take messages literally: I write what I mean; nothing is implicit. Apply changes
 
 - Instruction: an imperative ("commit", "push", "run the tests", targeted "commit docs/x.md with message …"), any tone; "Let's <action>" for any state change; explicit approval ("yes", "apply", "do it", "go ahead", "let's go") of a proposal phrased only as "Shall I …?". "Yes" approves only after "Shall I …?"; "yes" to "Did you want X?" confirms a fact — ask "Shall I …?".
 - Not instructions — answer, analyze, or propose; do not change state; wait for an order: questions ("can you…?"); wishes ("I want…"); suggestions ("maybe…", "you should…"); permissions ("you may…"); "ok" (only "I agree"; never starts the next step, even after a plan); hypotheticals, quoted text, unclear text.
+- A bare `continue` after an interruption or crash resumes the current work, never approves a pending proposal: re-present the proposal as "Shall I …?" and wait; if nothing is approved, ask what to continue.
 - Ambiguous → not an instruction; ask for precision. A plan, question, or statement is not approval (a merge report is a status trigger, not approval); earlier approval doesn't carry over (only commit/push toggles persist). Explicit instructions for an action (e.g. commit, push, update the body) approve it — don't ask again; the permission layer prompts. Approval of an issue plan authorizes only that plan's implement and submit sequence; it does not carry over to later work.
 
 ## Correct false premises plainly
