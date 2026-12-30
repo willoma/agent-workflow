@@ -69,6 +69,7 @@ If the global rules file is not in the agent's rules path, point the repository'
 
 Run helpers as `scripts/<name>` from the deployed `willoma-issue-workflow` skill's directory.
 
+- **`scripts/auth`** — resolve provider and host from `origin`; exit 0 if authenticated, otherwise print the login command and exit 1 (read-only).
 - **`scripts/start-issue <branch>`** — clean tree; switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`, create `<branch>`.
 - **`scripts/clean-branches`** — delete local/remote branches of same-repository merged PRs when the branch tip equals the merged PR head (skipping the default branch, `main`/`master`, current, open-PR branches, and mismatched tips); prune. Searches the latest 200 closed PRs; checks open PRs per branch.
 - **`scripts/pr-merged`** — clean tree (if dirty, report and ask); verify the current branch's PR is merged (fail with its state otherwise); switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`.
