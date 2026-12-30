@@ -71,7 +71,7 @@ Run helpers as `scripts/<name>` from the deployed `willoma-issue-workflow` skill
 
 - **`scripts/start-issue <branch>`** — clean tree; switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`, create `<branch>`.
 - **`scripts/clean-branches`** — delete local/remote branches of same-repository merged PRs when the branch tip equals the merged PR head (skipping the default branch, `main`/`master`, current, open-PR branches, and mismatched tips); prune. Searches the latest 200 closed PRs; checks open PRs per branch.
-- **`scripts/pr-merged`** — clean tree (if dirty, report and ask); switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`.
+- **`scripts/pr-merged`** — clean tree (if dirty, report and ask); verify the current branch's PR is merged (fail with its state otherwise); switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`.
 - **`scripts/commit <message-file|-> [path...]`** — message file relative to the invocation directory or absolute; stage all or repo-relative paths; commit from file or stdin; no push; works on any branch.
 - **`scripts/push [--keep-draft]`** — `git push -u origin HEAD`; mark an open draft PR ready unless `--keep-draft` (one-time option); warns when forge detection, PR lookup, or draft state fails; fails on detached HEAD; works on any branch.
 - **`scripts/merge-main`** — clean tree, not on the default branch; fetch and merge `origin/<default>` with `--no-edit`; explicit instruction only.
