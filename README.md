@@ -2,39 +2,115 @@
 
 A set of shared agent instructions for working with me across repositories, plus small POSIX shell helpers for the GitHub or Forgejo issue/PR workflow.
 
-The instructions are the core: the global collaboration contract (`instructions/AGENTS.md`) and three skills (Go conventions, issue workflow, mdBook user docs). The issue workflow skill carries the helper scripts; they package the git and forge steps into named operations that can be approved as a whole.
+## Features
 
-## Install
+### 🔀 Commit and push toggles
+
+*Commit* and *push* are standing approvals, **on by default**, so after each change the agent commits and pushes without asking.
+
+You switch each one with a single message — `no commit`, `commit`, `no push`, `push`, in compound phrases too — and the latest message wins for the rest of the conversation (toggles reset each session).
+
+Turn them off when you want to review or iterate before anything is pushed. Every reply ends with the current state, so you always know whether the next change will be committed.
+
+### 📦 Multi-step operations under one approval
+
+Git and forge workflows — start an issue branch, commit, push, open or update a PR, clean merged branches, merge the default branch — are grouped into one named operation you approve once instead of step by step. The point is that you say yes to an outcome, not to a sequence of commands.
+
+### 🌐 GitHub and Forgejo through one interface
+
+Multi-step workflows are implemented with helper scripts.
+
+Helpers detect the forge from the `origin` remote and call `gh` or `fgj` accordingly, caching the result per repository; an override is available when detection is ambiguous.
+
+### 🔁 A full issue and PR lifecycle
+
+One PR per issue with `Closes #<n>`, draft and ready state tied to the toggles, status triggers such as "the PR is merged", branch cleanup, and body updates when the implementation diverges from the issue.
+
+The agent never merges PRs; you merge them in the forge UI.
+
+### 🙋 Approval-first collaboration
+
+You stay in control: nothing changes on a question, a wish, or an assumption — "can you do this", "is it possible to do that": you get an honest answer, not a premature result.
+
+The agent takes your messages literally, changes state only on an instruction or explicit approval, and does not act without an explicit request — "address this", "implement that", "write the code"...
+
+And when a message rests on a false premise, it says so with evidence instead of quietly designing around it. It does not assume you meant something else; it asks a focused follow-up only when there is a real decision.
+
+### 🔍 Evidence and code-quality rules
+
+The goal is that you can trust what the agent tells you and the code it writes. Claims of "ready" or "verified" are backed by checks the agent actually ran, and behavior is reproduced before being debated.
+
+Code guards real failure paths rather than imagined ones: every fallback has to name the concrete input that reaches it. Invalid states are made unrepresentable where possible, and a non-obvious guard gets a one-line comment naming the failure it prevents.
+
+### 🧩 Opinionated skills, loaded when relevant
+
+Go conventions (Ginkgo/Gomega, golangci-lint), the issue and PR workflow, and mdBook user docs live in separate skills so they only apply where they matter; project conventions stay in each repository's own `AGENTS.md`.
+
+## Before adopting these instructions
+
+These instructions are written for one person's workflow — mine — so some of it is specific to my setup. If you want to use them with your own agent, here is what to keep and what to adapt.
+
+**The "I" is the owner.** `instructions/AGENTS.md` holds my standing instructions to my agent. When it says "I write what I mean" or "I merge PRs in the forge UI", that "I" means whoever owns the repository. The opinions in there — taking messages literally, the instruction and approval rules, the commit/push toggles, no Markdown tables, no speculative defensive code — are my choices, not universal rules. Edit the file to match your own preferences.
+
+**The agent enforces the rules, not the scripts.** The commit and push toggles, the approval rules, the `*Toggles: commit on, push on*` footer and "the agent never merges PRs" only work because the agent follows the rules file. The helper scripts just perform the operation you invoke them for and keep no toggle state. This needs an agent that reliably follows a long rules file and a permission layer that asks before running helpers. Helpers are meant to be approved as one named operation; with an agent whose permission matching does not handle command prefixes, invoke them one per command.
+
+**One global rules file, project conventions per repository.** `AGENTS.md` is meant to be installed as the agent's global rules file, so it applies in every repository, while each repository's own `AGENTS.md` holds the project specifics — issue tracker, branch naming, check command. `AGENTS.md` installation symlinks `~/.agents/AGENTS.md` and `~/.config/devin/AGENTS.md` (for the Devin CLI); other agents read global rules from different paths, so install or symlink the file where your agent looks, or point the repository's `AGENTS.md` at it.
+
+**Forge and tool assumptions.** The issue workflow skill expects GitHub (`gh` 2.94+) or Forgejo (`fgj` 0.7.0+) behind a remote named `origin`, plus POSIX shell tools and `curl`. It assumes one PR per issue, `Closes #<n>` (or `Closes: none`), that the owner squash-merges in the forge UI, `WIP:`/`[WIP]` draft prefixes on Forgejo, and GitHub-only sub-issues. The install commands point at `https://github.com/willoma/agent-workflow`; if you fork the repository, update that URL.
+
+**The skills are opinionated and not self-contained.** The Go conventions skill is built around Ginkgo/Gomega and golangci-lint v2.13.0+, and it refers to skills that are not shipped here (`assertions`, `matchers`, `writing-specs`, `tables-and-dynamic-specs`, `golang-lint`, `golang-how-to`); when they conflict, this skill wins. The user-docs skill is for mdBook. Install only the skills that match your repositories.
+
+**Replies follow a fixed shape.** The agent is expected to lead with the answer, use bullets and bold labels instead of long paragraphs or tables, and end with a next action and the toggle line. If you prefer a different style, change the "Communication and presentation" section instead of expecting the agent to guess.
+
+## Skills installation
+
+### npx CLI
+
+The skill directories use the standard `SKILL.md` layout. Install them from this repository:
+
+```sh
+npx skills add willoma/agent-workflow
+```
 
 ### Skills Manager
 
-The skill directories use the standard `SKILL.md` layout. Install each one from a local path, then deploy it to the agents you want:
+If you are using *Skills Manager*, open its **Install from Git Repository** section and enter the repository URL:
 
-```sh
-skills-manager-cli skills install ./skills/willoma-go-conventions
-skills-manager-cli skills install ./skills/willoma-issue-workflow
-skills-manager-cli skills install ./skills/willoma-mdbook-user-docs
-skills-manager-cli skills deploy --agent devin willoma-issue-workflow  # repeat for your agents
+```
+https://github.com/willoma/agent-workflow
 ```
 
-`AGENTS.md` is not a skill: place `instructions/AGENTS.md` as the agent's global rules file (for example `~/.agents/AGENTS.md`, symlinked to `~/.config/devin/AGENTS.md`).
+Then deploy the ones you want to your agents from *Skills Manager*.
 
-### install.sh
+### Manual installation
+
+To install the skills for agents that read `~/.agents/skills/`, symlink each one:
 
 ```sh
-./install.sh
+mkdir -p ~/.agents/skills
+for d in skills/*; do ln -sfn "$PWD/$d" ~/.agents/skills/"$(basename "$d")"; done
 ```
 
-If `skills-manager-cli` is reachable, it installs the skills into Skills Manager from `https://github.com/willoma/agent-workflow/tree/main/skills/<name>` and does not deploy them. Existing skills with the same name are refreshed and re-pointed to that source in place; remove duplicate suffixed entries (e.g. `willoma-issue-workflow-2`) manually. Otherwise it symlinks the skills into `~/.agents/skills/`. In both cases it symlinks `instructions/AGENTS.md` to `~/.agents/AGENTS.md` and `~/.config/devin/AGENTS.md`.
+If a skill directory already exists there, remove it first.
 
-It asks before overwriting existing AGENTS targets; if you refuse, it installs nothing. A real directory target is refused. A skill conflict reported by Skills Manager prints the paths and fails that skill without overwriting. Stale symlinks from older layouts (`PERSONAL.md`, `GO.md`, `USER-DOCS.md`, `ISSUES.md`, `golangci.yml`, `agent-*` helpers) are removed when they point into this repository.
+### Requirements
 
-Helpers are invoked as `scripts/<name>` from the deployed `willoma-issue-workflow` skill's directory (the directory containing its `SKILL.md`).
-
-Requires `git`, `curl`, and standard POSIX tools (`awk`, `basename`, `cut`, `dirname`, `grep`, `sed`, `sort`, `tr`), plus the CLI for the hosting provider:
+Requires `git`, `curl`, and standard POSIX tools (`awk`, `basename`, `cut`, `dirname`, `grep`, `sed`, `tr`), plus the CLI for the hosting provider:
 
 - `gh` for GitHub (2.94+ for the advanced issue features).
 - `fgj` for Forgejo (v0.7.0 or newer; tested with v0.7.0). Install it with AUR `fgj`, or `go install codeberg.org/romaintb/fgj@v0.7.0`. Authenticate once per instance with `fgj auth login --hostname HOST`.
+
+## AGENTS.md installation
+
+`AGENTS.md` is not a skill. From the repository root, symlink it as the agent's global rules file:
+
+```sh
+mkdir -p ~/.agents ~/.config/devin
+ln -sfn "$PWD/instructions/AGENTS.md" ~/.agents/AGENTS.md
+ln -sfn ~/.agents/AGENTS.md ~/.config/devin/AGENTS.md
+```
+
+The second link is for the Devin CLI; link to wherever your agent reads its global rules.
 
 ## Forge detection
 
