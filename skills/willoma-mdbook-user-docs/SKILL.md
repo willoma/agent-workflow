@@ -13,8 +13,7 @@ Conventions for repositories that publish a user manual with mdBook.
 - `docs/user/SUMMARY.md` — table of contents; every page is linked from it.
 - `docs/book.toml` — mdBook configuration.
 - `docs/book/` — build output; gitignored (`/docs/book/` in `.gitignore`).
-- `docs/README.md` — index of the docs tree (`user/` and any other docs
-  directories the repo has).
+- `docs/README.md` — index of the docs tree (`user/` and any other docs directories the repo has).
 
 ## book.toml
 
@@ -31,15 +30,12 @@ git-repository-url = "<forge-url>/<owner>/<project>"
 edit-url-template = "<forge-url>/<owner>/<project>/edit/<branch>/docs/{path}"
 ```
 
-Set `site-url` to where the site is served: `/<project>/` for a project site,
-`/` for a user or organization root site. The forge URL and default branch
-fill the repository and edit links.
+Set `site-url` to where the site is served: `/<project>/` for a project site, `/` for a user or organization root site. The forge URL and default branch fill the repository and edit links.
 
 ## Writing
 
 - One topic per file, linked from `SUMMARY.md`.
-- Describe behavior as implemented; state the documented version ("as of
-  version X") when the manual lags the code.
+- Describe behavior as implemented; state the documented version ("as of version X") when the manual lags the code.
 - Link between pages with relative Markdown links (`[topic](topic.md)`).
 
 ## Build locally
@@ -53,11 +49,7 @@ CI uses mdBook v0.5.4.
 
 ## CI: GitHub Pages (`.github/workflows/docs.yml`)
 
-Builds on pushes to the default branch and on pull requests when
-`docs/user/**`, `docs/book.toml`, or the workflow changes. Manual dispatches
-always run; `paths` applies only to `push` and `pull_request`. Non-PR runs
-upload `docs/book/` as the Pages artifact and deploy it to GitHub Pages; enable
-Pages with GitHub Actions as the source. Adjust the branch and paths.
+Builds on pushes to the default branch and on pull requests when `docs/user/**`, `docs/book.toml`, or the workflow changes. Manual dispatches always run; `paths` applies only to `push` and `pull_request`. Non-PR runs upload `docs/book/` as the Pages artifact and deploy it to GitHub Pages; enable Pages with GitHub Actions as the source. Adjust the branch and paths.
 
 ```yaml
 name: Docs
@@ -110,11 +102,7 @@ jobs:
 
 ## CI: Forgejo (`.forgejo/workflows/docs.yml`)
 
-Forgejo has no built-in Pages service: build with Forgejo Actions and publish
-`docs/book/` via a git-pages action (e.g. `actions/git-pages@v2`) to a git-pages
-provider. Adapt the branch, paths, and `runs-on` label. Set `site` to the
-registered site URL; the provider may require DNS authorization or a token.
-Branch-deploy providers can instead push the output to a `pages` branch.
+Forgejo has no built-in Pages service: build with Forgejo Actions and publish `docs/book/` via a git-pages action (e.g. `actions/git-pages@v2`) to a git-pages provider. Adapt the branch, paths, and `runs-on` label. Set `site` to the registered site URL; the provider may require DNS authorization or a token. Branch-deploy providers can instead push the output to a `pages` branch.
 
 ```yaml
 name: Docs
