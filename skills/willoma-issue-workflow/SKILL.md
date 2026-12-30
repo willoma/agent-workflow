@@ -14,7 +14,8 @@ Run helpers as `scripts/<name>` from this skill's base directory (the directory 
 
 ## Starting an issue
 
-- `start issue N`: read the issue and relevant code, present a plan. No branch before plan approval. On approval, run `scripts/start-issue <branch>`, implement, and `scripts/submit`; branch names follow repo conventions.
+- `start issue N` / `address issue N`: read the issue and relevant code, present a plan. No branch before approval. On approval, run `scripts/start-issue <branch>`, implement, and `scripts/submit`; branch names follow repo conventions.
+- `directly`, `no plan`, or `do it right away`: skip the presented plan; start the branch, implement, and submit. Constraints and toggles unchanged.
 - Challenging an idea or discussing first: argue merits, steelman alternatives, recommend, request approval; implement only after approval.
 - Accepting a plan turns both toggles on.
 - On approval the cadence is autonomous: implement, then `scripts/submit` — no further asks.

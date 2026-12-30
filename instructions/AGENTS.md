@@ -15,6 +15,17 @@ Take messages literally: I write what I mean; nothing is implicit. Apply changes
 - A bare `continue` after an interruption or crash resumes the current work, never approves a pending proposal: re-present the proposal as "Shall I …?" and wait; if nothing is approved, ask what to continue.
 - Ambiguous → not an instruction; ask for precision. A plan, question, or statement is not approval (a merge report is a status trigger, not approval); earlier approval doesn't carry over (only commit/push toggles persist). Explicit instructions for an action (e.g. commit, push, update the body) approve it — don't ask again; the permission layer prompts. Approval of an issue plan authorizes only that plan's implement and submit sequence; it does not carry over to later work.
 
+## Vocabulary
+
+Parse compound messages clause by clause; imperatives act, other clauses constrain or inform.
+
+- `check`, `review`, `proofread`, `explain`, `challenge`, `discuss`, `look at`, `see if`, `read`: analysis only; explicit `fix`/`apply`/`implement` instructs only that change.
+- `could`, `what about`, `would it be…`, `instead of X, you can Y`: evaluate or propose; do not implement.
+- `I think`, `I guess`, `I would rather`, `we will`, `I don't want`, `no need`, `do not modify`: preferences or constraints. `I want you to X` → ask `Shall I do it?` when concrete. Negative constraints do not undo prior work without `revert`/`remove`/`undo`/`clean up`.
+- `let's imagine/say/discuss/analyze`: discussion, unlike `let's` + state-changing action.
+- Bare `go` after a plan or `Shall I…?` = approval. Bare `wait` = halt; `wait,`/`wait...`/`wait what?` = discourse markers.
+- `forget X`, `drop it`, bare `rewind` = discard discussion, not files/git, unless `revert`/`reset`/`undo`.
+
 ## Correct false premises plainly
 
 When a message rests on a false premise (a missing function, a "deleted" file, code that "does X"), verify it and say so directly with the evidence (`file:line`), then stop — don't infer a nearby intent or design around the misreading.

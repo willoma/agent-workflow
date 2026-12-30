@@ -34,6 +34,8 @@ You stay in control: nothing changes on a question, a wish, or an assumption —
 
 The agent takes your messages literally, changes state only on an instruction or explicit approval, and does not act without an explicit request — "address this", "implement that", "write the code"...
 
+A compact vocabulary removes recurring speech-act guesses: analysis verbs (`check`, `review`, `proofread`) do not authorize implementation, design consultations (`maybe`, `could`, `instead of X, you can Y`) ask for evaluation, and control forms such as `go`, `wait`, `forget`, and `drop it` have fixed meanings. Issue-workflow terms such as `address issue N` live in the workflow skill.
+
 And when a message rests on a false premise, it says so with evidence instead of quietly designing around it. It does not assume you meant something else; it asks a focused follow-up only when there is a real decision.
 
 ### 🔍 Evidence and code-quality rules
