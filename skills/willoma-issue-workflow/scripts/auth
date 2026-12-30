@@ -1,0 +1,60 @@
+#!/bin/sh
+# Check whether the origin host is authenticated with its forge CLI.
+#
+# Usage: auth
+set -eu
+
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
+. "$script_dir/lib.sh"
+
+usage() {
+	echo "usage: auth" >&2
+	exit 1
+}
+
+[ "$#" -eq 0 ] || usage
+
+cd_repo_root
+require_forge
+
+provider=$(forge_provider)
+case "$provider" in
+	github) name=GitHub ;;
+	forgejo) name=Forgejo ;;
+esac
+
+remote=$(forge_remote_url)
+host=$(forge_remote_host "$remote")
+[ -n "$host" ] || {
+	echo "auth: cannot determine host from origin remote '$remote'" >&2
+	exit 1
+}
+
+api_base=${AGENT_API_URL:-}
+[ -n "$api_base" ] || api_base=$(git config --get agent-workflow.api-url 2>/dev/null || true)
+[ -n "$api_base" ] || api_base=$(forge_api_base "$remote")
+login_host=${api_base#*://}
+login_host=${login_host%/}
+
+if [ "$provider" = github ]; then
+	if gh_auth_has_host "$host"; then
+		echo "auth: $name host '$login_host' is authenticated"
+		exit 0
+	fi
+else
+	if fgj_auth_has_host "$host"; then
+		echo "auth: $name host '$login_host' is authenticated"
+		exit 0
+	fi
+fi
+
+login_cmd="gh auth login --hostname '$login_host'"
+if [ "$provider" = forgejo ]; then
+	login_cmd="fgj auth login --hostname '$login_host'"
+	case "$api_base" in
+		http://*) login_cmd="$login_cmd --api-protocol http" ;;
+	esac
+fi
+
+echo "auth: $name host '$login_host' is not authenticated; run: $login_cmd" >&2
+exit 1

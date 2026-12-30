@@ -140,6 +140,33 @@ forge_cache_write() {
 	printf '%s %s\n' "$1" "$2" >"$_aw_file" 2>/dev/null || true
 }
 
+# Return 0 when fgj auth status lists HOST (without port).
+fgj_auth_has_host() {
+	fgj auth status 2>/dev/null | awk -v h="$1" '
+		{
+			cand = ""
+			for (i = 1; i < NF; i++) {
+				if ($(i + 1) ~ /^\(user:/) cand = $i
+			}
+			if (cand == "") {
+				for (i = 1; i < NF; i++) {
+					if ($i == "on") cand = $(i + 1)
+				}
+			}
+			if (cand == "") next
+			if (cand ~ /^\[.*\]:[0-9]+$/) sub(/\]:.*/, "]", cand)
+			else if (cand ~ /:[0-9]+$/) sub(/:[0-9]+$/, "", cand)
+			sub(/\.$/, "", cand)
+			if (tolower(cand) == h) found = 1
+		}
+		END { exit !found }'
+}
+
+# Return 0 when gh is authenticated for HOST (without port).
+gh_auth_has_host() {
+	gh auth status --hostname "$1" >/dev/null 2>&1
+}
+
 forge_provider() {
 	_aw_override=${AGENT_FORGE:-}
 	[ -n "$_aw_override" ] || _aw_override=$(git config --get agent-workflow.forge 2>/dev/null || true)
@@ -179,31 +206,13 @@ forge_provider() {
 		return 0
 	fi
 
-	if command -v fgj >/dev/null 2>&1 &&
-		fgj auth status 2>/dev/null | awk -v h="$_aw_host" '
-			{
-				cand = ""
-				for (i = 1; i < NF; i++) {
-					if ($(i + 1) ~ /^\(user:/) cand = $i
-				}
-				if (cand == "") {
-					for (i = 1; i < NF; i++) {
-						if ($i == "on") cand = $(i + 1)
-					}
-				}
-				if (cand == "") next
-				if (cand ~ /^\[.*\]:[0-9]+$/) sub(/\]:.*/, "]", cand)
-				else if (cand ~ /:[0-9]+$/) sub(/:[0-9]+$/, "", cand)
-				sub(/\.$/, "", cand)
-				if (tolower(cand) == h) found = 1
-			}
-			END { exit !found }'; then
+	if command -v fgj >/dev/null 2>&1 && fgj_auth_has_host "$_aw_host"; then
 		forge_cache_write "$_aw_host" forgejo
 		printf 'forgejo\n'
 		return 0
 	fi
 
-	if command -v gh >/dev/null 2>&1 && gh auth status --hostname "$_aw_host" >/dev/null 2>&1; then
+	if command -v gh >/dev/null 2>&1 && gh_auth_has_host "$_aw_host"; then
 		forge_cache_write "$_aw_host" github
 		printf 'github\n'
 		return 0

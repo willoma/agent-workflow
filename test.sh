@@ -81,6 +81,13 @@ case "$*" in
     esac
     ;;
   "pr view --json isDraft --jq .isDraft") printf '%s\n' "${FAKE_IS_DRAFT:-false}" ;;
+  "auth status --hostname "*)
+    if [ "${FAKE_GH_AUTH:-0}" = 1 ]; then
+      exit 0
+    fi
+    printf 'You are not logged into any GitHub hosts.\n' >&2
+    exit 1
+    ;;
   "auth status"*) exit 1 ;;
   "issue create "*)
     prev=''
@@ -464,5 +471,48 @@ got=$(PATH="$tmp/fakebin:$PATH" script_dir=$bin; . "$bin/lib.sh"; forge_provider
 git remote set-url origin "$tmp/remote.git"
 rm -f "$(git rev-parse --absolute-git-dir)/agent-workflow/provider"
 pass "provider detection"
+
+# 7d. Auth status helper.
+git remote set-url origin 'https://github.com/o/r'
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github FAKE_GH_AUTH=1 "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err" ||
+	fail "auth failed for authenticated GitHub: $(cat "$tmp/auth.err")"
+grep -q "auth: GitHub host 'github.com' is authenticated" "$tmp/auth.out" ||
+	fail "auth GitHub authenticated message: $(cat "$tmp/auth.out")"
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err"; then
+	fail "auth accepted unauthenticated GitHub"
+fi
+grep -q "auth: GitHub host 'github.com' is not authenticated; run: gh auth login --hostname 'github.com'" "$tmp/auth.err" ||
+	fail "auth GitHub unauthenticated message: $(cat "$tmp/auth.err")"
+
+git remote set-url origin 'https://codeberg.org/o/r'
+printf 'Authenticated instances:\n  • codeberg.org (user: alice)\n' > "$tmp/fakedata/auth.txt"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=forgejo "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err" ||
+	fail "auth failed for authenticated Forgejo: $(cat "$tmp/auth.err")"
+grep -q "auth: Forgejo host 'codeberg.org' is authenticated" "$tmp/auth.out" ||
+	fail "auth Forgejo authenticated message: $(cat "$tmp/auth.out")"
+
+git remote set-url origin 'http://127.0.0.1:18082/o/r'
+printf 'Authenticated instances:\n  • 127.0.0.1:18082 (user: alice, api_protocol: http)\n' > "$tmp/fakedata/auth.txt"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=forgejo "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err" ||
+	fail "auth failed for authenticated Forgejo host:port: $(cat "$tmp/auth.err")"
+grep -q "auth: Forgejo host '127.0.0.1:18082' is authenticated" "$tmp/auth.out" ||
+	fail "auth Forgejo host:port authenticated message: $(cat "$tmp/auth.out")"
+
+printf 'Not authenticated with any Forgejo instances\n' > "$tmp/fakedata/auth.txt"
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=forgejo "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err"; then
+	fail "auth accepted unauthenticated Forgejo"
+fi
+grep -q "auth: Forgejo host '127.0.0.1:18082' is not authenticated; run: fgj auth login --hostname '127.0.0.1:18082' --api-protocol http" "$tmp/auth.err" ||
+	fail "auth Forgejo unauthenticated message: $(cat "$tmp/auth.err")"
+
+origin_url=$(git remote get-url origin)
+git remote remove origin
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/auth" >"$tmp/auth.out" 2>"$tmp/auth.err"; then
+	fail "auth accepted a missing origin remote"
+fi
+grep -q "no 'origin' remote" "$tmp/auth.err" || fail "auth missing origin message: $(cat "$tmp/auth.err")"
+git remote add origin "$origin_url"
+git remote set-url origin "$tmp/remote.git"
+pass "auth status helper"
 
 echo "all tests passed"

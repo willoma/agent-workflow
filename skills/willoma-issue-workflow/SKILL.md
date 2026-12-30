@@ -25,7 +25,8 @@ Helpers package a predefined sequence under one named operation, so I can approv
 
 - Most `cd` to the repo root; `forge` runs in the invocation directory so relative paths work.
 - Raw `git` and direct `gh`/`fgj` calls are allowed; use a helper when one exists.
-- Helpers: `clean-branches`, `commit`, `forge`, `merge-main`, `pr-draft`, `pr-merged`, `pr-open`, `pr-ready`, `push`, `start-issue`, `submit`, `update-issue-body`, `update-pr-body`.
+- Helpers: `auth`, `clean-branches`, `commit`, `forge`, `merge-main`, `pr-draft`, `pr-merged`, `pr-open`, `pr-ready`, `push`, `start-issue`, `submit`, `update-issue-body`, `update-pr-body`.
+- On a forge authentication failure or an explicit "auth" request, run `scripts/auth` and forward its message; never ask for tokens in chat.
 - Put a script first in a command (`scripts/submit …`), never after another command (`some-command && scripts/submit …`): prefix-based permission matching would hide the approval prompt. The permission layer may still prompt once per script.
 - Write message/body files outside the repo (e.g. temp dir). Message/body paths are relative to the invocation directory (or absolute); `commit` paths are repo-relative. `commit` works on any branch.
 
