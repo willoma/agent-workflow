@@ -16,7 +16,7 @@ Run helpers as `scripts/<name>` from this skill's base directory (the directory 
 
 - `start issue N`: read the issue and relevant code, present a plan. No branch before plan approval. On approval, run `scripts/start-issue <branch>`, implement, and `scripts/submit`; branch names follow repo conventions.
 - Challenging an idea or discussing first: argue merits, steelman alternatives, recommend, request approval; implement only after approval.
-- Accepting a plan turns both toggles on and clears an active `keep it local for now` branch hold.
+- Accepting a plan turns both toggles on.
 - On approval the cadence is autonomous: implement, then `scripts/submit` — no further asks.
 
 ## Helpers
@@ -34,7 +34,7 @@ Helpers package a predefined sequence under one named operation, so I can approv
 - On an issue branch heading to `scripts/submit`, leave the tree dirty; `submit` commits.
 - Imperative commit subjects; bodies explain why; follow your agent's footer convention for commits and PR bodies.
 - `scripts/merge-main` merges the default branch into the current branch, only on explicit instruction; the commit toggle does not trigger merges.
-- Draft state: while a PR is open, any push hold (`no push`, or the branch hold `keep it local for now`) drafts it (`scripts/pr-draft`); pushing with no push hold marks it ready (`scripts/pr-ready`) — ready for review, not merging. Unpushed local changes or an active push hold make the PR a draft: open a new PR with `scripts/pr-open --draft …`. "keep draft" is a one-time option on a `push` instruction, not a toggle: pass `--keep-draft` to `scripts/push`; applies to that push only; no PR yet → do nothing. Explicit `--keep-draft` and `scripts/pr-draft` keep a PR draft regardless of pushed state.
+- Immediately run `scripts/pr-draft` when applying `no commit` or `no push` with an open PR; drafting follows the toggles, not transient uncommitted changes. `push` is allowed with `commit` off (existing commits only); pass `--keep-draft` when `commit` or `push` is off or the tree is dirty. Only a push with both toggles on and a clean tree marks a draft PR ready (`scripts/push` does so unless `--keep-draft`) — ready for review, not merging. Unpushed local changes or an off toggle make a new PR a draft: `scripts/pr-open --draft …`. "keep draft" is a one-time `push` option (`--keep-draft`; no PR → no-op), not a toggle; explicit `--keep-draft` and `scripts/pr-draft` keep a PR draft regardless of pushed state.
 - If implementation diverges from issue/PR wording, update both the issue and PR bodies (`scripts/update-issue-body`, `scripts/update-pr-body`).
 - PR bodies link the resolved issue with `Closes #<n>` — the keyword auto-closes on merge, a title mention does not. No issue → `Closes: none`.
 - One PR per issue; I squash-merge it in the forge UI.
