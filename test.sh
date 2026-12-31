@@ -284,42 +284,42 @@ PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/pr-merged" >/dev/null
 git show-ref --verify --quiet refs/heads/pr-merged-ok && fail "pr-merged did not clean the merged branch"
 pass "pr-merged verification"
 
-# 4. submit: dirty tree, clean already-pushed, nothing to submit.
+# 4. commit-push-open-pr: dirty tree, clean already-pushed, nothing to commit, push, or open.
 git switch -qc 42-test main
 printf 'change\n' > change.txt
 printf 'message\n' > "$tmp/msg.txt"
 printf 'Closes #42\n' > "$tmp/body42.txt"
 : > "$FAKE_LOG"
-PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 42 "Fix thing" "$tmp/msg.txt" "$tmp/body42.txt" >/dev/null
-[ "$(git log -1 --pretty=%s)" = "message" ] || fail "submit did not commit"
-grep -q 'gh pr create -t Fix thing -F' "$FAKE_LOG" || fail "submit did not open PR"
-git ls-remote --exit-code --heads origin 42-test >/dev/null 2>&1 || fail "submit did not push"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 42 "Fix thing" "$tmp/msg.txt" "$tmp/body42.txt" >/dev/null
+[ "$(git log -1 --pretty=%s)" = "message" ] || fail "commit-push-open-pr did not commit"
+grep -q 'gh pr create -t Fix thing -F' "$FAKE_LOG" || fail "commit-push-open-pr did not open PR"
+git ls-remote --exit-code --heads origin 42-test >/dev/null 2>&1 || fail "commit-push-open-pr did not push"
 
 : > "$FAKE_LOG"
-PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 42 "Fix thing" "$tmp/msg.txt" "$tmp/body42.txt" >/dev/null
-grep -q 'gh pr create -t Fix thing -F' "$FAKE_LOG" || fail "submit failed on already-pushed branch"
-pass "submit cases"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 42 "Fix thing" "$tmp/msg.txt" "$tmp/body42.txt" >/dev/null
+grep -q 'gh pr create -t Fix thing -F' "$FAKE_LOG" || fail "commit-push-open-pr failed on already-pushed branch"
+pass "commit-push-open-pr cases"
 
 git switch -qc empty-branch main
 printf 'Closes #43\n' > "$tmp/body43.txt"
-if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 43 "T" "$tmp/msg.txt" "$tmp/body43.txt" >/dev/null 2>&1; then
-	fail "submit accepted an empty branch"
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 43 "T" "$tmp/msg.txt" "$tmp/body43.txt" >/dev/null 2>&1; then
+	fail "commit-push-open-pr accepted an empty branch"
 fi
-pass "submit refuses nothing to submit"
+pass "commit-push-open-pr refuses nothing to commit, push, or open"
 
-# 4b. submit with paths refuses partial coverage before committing.
+# 4b. commit-push-open-pr with paths refuses partial coverage before committing.
 git switch -qc 45-paths main
 printf 'a\n' > a.txt
 printf 'b\n' > b.txt
 printf 'Closes #45\n' > "$tmp/body45.txt"
 before=$(git rev-list --count HEAD)
-if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 45 "T" "$tmp/msg.txt" "$tmp/body45.txt" a.txt >/dev/null 2>&1; then
-	fail "submit accepted partial path coverage"
+if PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 45 "T" "$tmp/msg.txt" "$tmp/body45.txt" a.txt >/dev/null 2>&1; then
+	fail "commit-push-open-pr accepted partial path coverage"
 fi
-[ "$(git rev-list --count HEAD)" = "$before" ] || fail "submit created a commit despite other changes"
+[ "$(git rev-list --count HEAD)" = "$before" ] || fail "commit-push-open-pr created a commit despite other changes"
 : > "$FAKE_LOG"
-PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 45 "T" "$tmp/msg.txt" "$tmp/body45.txt" a.txt b.txt >/dev/null
-grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "submit did not open PR with full path coverage"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 45 "T" "$tmp/msg.txt" "$tmp/body45.txt" a.txt b.txt >/dev/null
+grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "commit-push-open-pr did not open PR with full path coverage"
 
 git switch -qc 47-forms main
 mkdir -p dir
@@ -327,16 +327,16 @@ printf 'c\n' > c.txt
 printf 'd\n' > dir/file.txt
 printf 'Closes #47\n' > "$tmp/body47.txt"
 : > "$FAKE_LOG"
-PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 47 "T" "$tmp/msg.txt" "$tmp/body47.txt" ./c.txt dir/ >/dev/null
-grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "submit rejected normalized path forms"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 47 "T" "$tmp/msg.txt" "$tmp/body47.txt" ./c.txt dir/ >/dev/null
+grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "commit-push-open-pr rejected normalized path forms"
 
 git switch -qc 48-dot main
 printf 'e\n' > e.txt
 printf 'Closes #48\n' > "$tmp/body48.txt"
 : > "$FAKE_LOG"
-PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/submit" 48 "T" "$tmp/msg.txt" "$tmp/body48.txt" . >/dev/null
-grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "submit rejected '.' as the whole tree"
-pass "submit path preflight"
+PATH="$tmp/fakebin:$PATH" AGENT_FORGE=github "$bin/commit-push-open-pr" 48 "T" "$tmp/msg.txt" "$tmp/body48.txt" . >/dev/null
+grep -q 'gh pr create -t T -F' "$FAKE_LOG" || fail "commit-push-open-pr rejected '.' as the whole tree"
+pass "commit-push-open-pr path preflight"
 
 # 5. pr-open checks.
 git switch -qc unpushed main

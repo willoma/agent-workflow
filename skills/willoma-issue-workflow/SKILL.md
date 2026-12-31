@@ -1,6 +1,6 @@
 ---
 name: willoma-issue-workflow
-description: Commit, push, PR, and issue workflow with helper scripts — starting an issue, commit style, pushes and PR draft/ready state, submitting and opening PRs, status triggers, forge issue commands, blocking dependencies, and GitHub-only sub-issues. Use for commits, pushes, pull requests, issues, or starting an issue.
+description: Commit, push, PR, and issue workflow with helper scripts — preparing issue branches, commit style, pushes and PR draft/ready state, committing/pushing/opening PRs, status triggers, forge issue commands, blocking dependencies, and GitHub-only sub-issues. Use for commits, pushes, pull requests, issues, or starting an issue.
 ---
 
 # Issue workflow
@@ -14,12 +14,13 @@ Run helpers as `scripts/<name>` from this skill's base directory (the directory 
 
 ## Starting an issue
 
-- `start issue N` / `address issue N`: read the issue and relevant code, present a plan. No branch before approval. On approval, run `scripts/start-issue <branch>`, implement, and `scripts/submit`; branch names follow repo conventions.
-- `directly`, `no plan`, or `do it right away`: skip the presented plan; start the branch, implement, and submit. They do not override branch, commit, push, or PR constraints and do not flip toggles.
+- `start issue N` / `address issue N`: read the issue and relevant code, present a plan. No branch before approval. On approval, run `scripts/prepare-issue-branch <branch>`, implement, and `scripts/commit-push-open-pr`; branch names follow repo conventions.
+- `directly`, `no plan`, or `do it right away`: skip the presented plan; start the branch, implement, and run `scripts/commit-push-open-pr`. These modifiers do not override branch, commit, push, or PR constraints and do not flip toggles.
 - File/content instructions (`in the .md files`, `in the issue body`) specify what to edit, not whether to use an issue branch or PR; use the normal workflow unless branch/PR modifiers are explicit.
 - Challenging an idea or discussing first: argue merits, steelman alternatives, recommend, request approval; implement only after approval.
 - Accepting a plan turns both toggles on.
-- On approval the cadence is autonomous: implement, then `scripts/submit` — no further asks.
+- After approved issue work was paused by `no commit`, a later bare `commit` resumes the approved submission sequence: commit, then push and open the PR if push is on. If push is off, commit only and ask before the remaining steps; it does not override `no push`. The user never needs to type `commit-push-open-pr` as a first-class instruction.
+- On approval the cadence is autonomous: implement, then `scripts/commit-push-open-pr` — no further asks.
 
 ## Helpers
 
@@ -27,16 +28,16 @@ Helpers package a predefined sequence under one named operation, so I can approv
 
 - Most `cd` to the repo root; `forge` runs in the invocation directory so relative paths work.
 - Raw `git` and direct `gh`/`fgj` calls are allowed; use a helper when one exists.
-- State-changing helpers: `commit` stages and commits only; `push` pushes and may mark a draft PR ready; `submit` commits, pushes, and opens the PR.
-- Branch helpers: `start-issue` updates the default branch, runs `clean-branches`, and creates the issue branch; `merge-main` merges the default branch; `pr-merged` switches to the default branch, pulls, and runs `clean-branches`; `clean-branches` deletes local/remote branches only when their tips match merged PR heads.
+- State-changing helpers: `commit` stages and commits only; `push` pushes and may mark a draft PR ready; `commit-push-open-pr` commits, pushes, and opens the PR.
+- Branch helpers: `prepare-issue-branch` updates the default branch, runs `clean-branches`, and creates the issue branch; `merge-main` merges the default branch; `pr-merged` switches to the default branch, pulls, and runs `clean-branches`; `clean-branches` deletes local/remote branches only when their tips match merged PR heads.
 - Forge/body helpers: `auth` checks authentication; `forge` runs the selected CLI; `pr-open` opens a PR; `pr-draft`/`pr-ready` change PR state; `update-issue-body`/`update-pr-body` replace bodies.
 - On a forge authentication failure or an explicit "auth" request, run `scripts/auth` and forward its message; never ask for tokens in chat.
-- Put a script first in a command (`scripts/submit …`), never after another command (`some-command && scripts/submit …`): prefix-based permission matching would hide the approval prompt. The permission layer may still prompt once per script.
+- Put a script first in a command (`scripts/commit-push-open-pr …`), never after another command (`some-command && scripts/commit-push-open-pr …`): prefix-based permission matching would hide the approval prompt. The permission layer may still prompt once per script.
 - Write message/body files outside the repo (e.g. temp dir). Message/body paths are relative to the invocation directory (or absolute); `commit` paths are repo-relative. `commit` works on any branch.
 
 ## Commits, pushes, PRs
 
-- On an issue branch heading to `scripts/submit`, leave the tree dirty; `submit` commits.
+- On an issue branch heading to `scripts/commit-push-open-pr`, leave the tree dirty; the helper commits.
 - Imperative commit subjects; bodies explain why; follow your agent's footer convention for commits and PR bodies.
 - `scripts/merge-main` merges the default branch into the current branch, only on explicit instruction; the commit toggle does not trigger merges.
 - Immediately run `scripts/pr-draft` when applying `no commit` or `no push` with an open PR; drafting follows the toggles, not transient uncommitted changes. `push` is allowed with `commit` off (existing commits only); pass `--keep-draft` when `commit` or `push` is off or the tree is dirty. Only a push with both toggles on and a clean tree marks a draft PR ready (`scripts/push` does so unless `--keep-draft`) — ready for review, not merging. Unpushed local changes or an off toggle make a new PR a draft: `scripts/pr-open --draft …`. "keep draft" is a one-time `push` option (`--keep-draft`; no PR → no-op), not a toggle; explicit `--keep-draft` and `scripts/pr-draft` keep a PR draft regardless of pushed state.

@@ -1,14 +1,14 @@
 #!/bin/sh
-# Start an issue branch from an up-to-date default branch, cleaning merged branches.
+# Prepare an issue branch from an up-to-date default branch, cleaning merged branches.
 #
-# Usage: start-issue <branch>
+# Usage: prepare-issue-branch <branch>
 set -eu
 
 script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd)
 . "$script_dir/lib.sh"
 
 usage() {
-	echo "usage: start-issue <branch>" >&2
+	echo "usage: prepare-issue-branch <branch>" >&2
 	exit 1
 }
 
@@ -23,18 +23,18 @@ base=$(default_branch)
 
 case "$branch" in
 	''|main|master|"$base")
-		echo "start-issue: invalid branch name '$branch'" >&2
+		echo "prepare-issue-branch: invalid branch name '$branch'" >&2
 		exit 1
 		;;
 esac
 
 if [ -n "$(git status --porcelain)" ]; then
-	echo "start-issue: working tree is not clean" >&2
+	echo "prepare-issue-branch: working tree is not clean" >&2
 	exit 1
 fi
 
 if git show-ref --verify --quiet "refs/heads/$branch"; then
-	echo "start-issue: branch '$branch' already exists" >&2
+	echo "prepare-issue-branch: branch '$branch' already exists" >&2
 	exit 1
 fi
 
