@@ -5,8 +5,6 @@ description: Commit, push, PR, and issue workflow with helper scripts — prepar
 
 # Issue workflow
 
-Run helpers as `scripts/<name>` from this skill's base directory (the directory containing this `SKILL.md`).
-
 ## Status triggers
 
 - `merged`, "The PR is merged", or "I merged it" in this repository triggers `scripts/pr-merged`, whenever; branch cleanup loses nothing. If the script errors, forward its message to me.
@@ -28,6 +26,7 @@ Helpers package a predefined sequence under one named operation, so I can approv
 
 Usage rules:
 
+- Run helpers as `scripts/<name>` from this skill's base directory (the directory containing this `SKILL.md`).
 - Most `cd` to the repo root; `forge` runs in the invocation directory so relative paths work.
 - Raw `git` and direct `gh`/`fgj` calls are allowed; use a helper when one exists.
 - Do not read helper scripts to understand routine behavior; use these contracts. If a contract is insufficient, report the gap instead of inspecting the script unless debugging a concrete failure.
