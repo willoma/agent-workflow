@@ -13,12 +13,9 @@ description: Commit, push, PR, and issue workflow with helper scripts — prepar
 ## Starting an issue
 
 - `start issue N` / `address issue N`: read the issue and relevant code, present a plan. No branch before approval. On approval, run `scripts/prepare-issue-branch <branch>`, implement, and `scripts/commit-push-open-pr`; branch names follow repo conventions.
-- `directly`, `no plan`, or `do it right away`: skip the presented plan; start the branch, implement, and run `scripts/commit-push-open-pr`. These modifiers do not override branch, commit, push, or PR constraints and do not flip toggles.
+- `directly`, `no plan`, or `do it right away`: skip the presented plan; start the branch, implement, and run `scripts/commit-push-open-pr`. These modifiers do not override branch or PR constraints.
 - File/content instructions (`in the .md files`, `in the issue body`) specify what to edit, not whether to use an issue branch or PR; use the normal workflow unless branch/PR modifiers are explicit.
 - Challenging an idea or discussing first: argue merits, steelman alternatives, recommend, request approval; implement only after approval.
-- Accepting a plan turns both toggles on.
-- After approved issue work was paused by `no commit`, a later bare `commit` resumes the approved submission sequence: commit, then push and open the PR if push is on. If push is off, commit only and ask before the remaining steps; it does not override `no push`. The user never needs to type `commit-push-open-pr` as a first-class instruction.
-- On approval the cadence is autonomous: implement, then `scripts/commit-push-open-pr` — no further asks.
 
 ## Helpers
 
@@ -55,8 +52,8 @@ Helper contracts:
 
 - On an issue branch heading to `scripts/commit-push-open-pr`, leave the tree dirty; the helper commits.
 - Imperative commit subjects; bodies explain why; follow your agent's footer convention for commits and PR bodies.
-- `scripts/merge-main` merges the default branch into the current branch, only on explicit instruction; the commit toggle does not trigger merges.
-- Immediately run `scripts/pr-draft` when applying `no commit` or `no push` with an open PR; drafting follows the toggles, not transient uncommitted changes. `push` is allowed with `commit` off (existing commits only); pass `--keep-draft` when `commit` or `push` is off or the tree is dirty. Only a push with both toggles on and a clean tree marks a draft PR ready (`scripts/push` does so unless `--keep-draft`) — ready for review, not merging. Unpushed local changes or an off toggle make a new PR a draft: `scripts/pr-open --draft …`. "keep draft" is a one-time `push` option (`--keep-draft`; no PR → no-op), not a toggle; explicit `--keep-draft` and `scripts/pr-draft` keep a PR draft regardless of pushed state.
+- `scripts/merge-main` merges the default branch into the current branch, only on explicit instruction.
+- PR state mechanics: `scripts/push` marks a draft PR ready unless `--keep-draft`; `scripts/pr-draft` and `scripts/pr-ready` explicitly change PR state; `scripts/pr-open --draft …` opens a draft PR. `--keep-draft` is a one-time `push` option (no PR → no-op), not a persistent mode.
 - If implementation diverges from issue/PR wording, update both the issue and PR bodies (`scripts/update-issue-body`, `scripts/update-pr-body`).
 - PR bodies link the resolved issue with `Closes #<n>` — the keyword auto-closes on merge, a title mention does not. No issue → `Closes: none`.
 - One PR per issue in the issue-branch workflow; I squash-merge it in the forge UI. Explicit direct-to-main work bypasses the PR: use `Closes #<n>` in the commit body when it fully resolves an issue, `Refs #<n>` for partial or related work, and ask when unsure.
