@@ -26,14 +26,31 @@ Run helpers as `scripts/<name>` from this skill's base directory (the directory 
 
 Helpers package a predefined sequence under one named operation, so I can approve that operation instead of each step.
 
+Usage rules:
+
 - Most `cd` to the repo root; `forge` runs in the invocation directory so relative paths work.
 - Raw `git` and direct `gh`/`fgj` calls are allowed; use a helper when one exists.
-- State-changing helpers: `commit` stages and commits only; `push` pushes and may mark a draft PR ready; `commit-push-open-pr` commits, pushes, and opens the PR.
-- Branch helpers: `prepare-issue-branch` updates the default branch, runs `clean-branches`, and creates the issue branch; `merge-main` merges the default branch; `pr-merged` switches to the default branch, pulls, and runs `clean-branches`; `clean-branches` deletes local/remote branches only when their tips match merged PR heads.
-- Forge/body helpers: `auth` checks authentication; `forge` runs the selected CLI; `pr-open` opens a PR; `pr-draft`/`pr-ready` change PR state; `update-issue-body`/`update-pr-body` replace bodies.
+- Do not read helper scripts to understand routine behavior; use these contracts. If a contract is insufficient, report the gap instead of inspecting the script unless debugging a concrete failure.
 - On a forge authentication failure or an explicit "auth" request, run `scripts/auth` and forward its message; never ask for tokens in chat.
 - Put a script first in a command (`scripts/commit-push-open-pr …`), never after another command (`some-command && scripts/commit-push-open-pr …`): prefix-based permission matching would hide the approval prompt. The permission layer may still prompt once per script.
 - Write message/body files outside the repo (e.g. temp dir). Message/body paths are relative to the invocation directory (or absolute); `commit` paths are repo-relative. `commit` works on any branch.
+
+Helper contracts:
+
+- `auth` — check forge authentication.
+- `clean-branches` — delete local/remote branches only when their tips match merged PR heads.
+- `commit <message-file|-> [path...]` — stage and commit only.
+- `commit-push-open-pr <issue> <pr-title> <commit-msg-file> <pr-body-file> [path...]` — commit if needed, push, and open the PR.
+- `forge <command> [args...]` — run the selected forge CLI.
+- `merge-main` — merge the default branch into the current branch.
+- `pr-draft [number]` — convert an open PR to draft.
+- `pr-merged` — verify the current branch PR is merged, switch to the default branch, pull, and run `clean-branches`.
+- `pr-open [--draft] <issue|none> <title> <body-file>` — open a PR.
+- `pr-ready [number]` — mark an open PR ready.
+- `prepare-issue-branch <branch>` — update the default branch, run `clean-branches`, and create the issue branch.
+- `push [--keep-draft]` — push; without `--keep-draft`, marks a draft PR ready.
+- `update-issue-body <number> <body-file>` — replace an issue body.
+- `update-pr-body <number> <body-file>` — replace a PR body.
 
 ## Commits, pushes, PRs
 
