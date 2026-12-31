@@ -9,7 +9,7 @@ Run helpers as `scripts/<name>` from this skill's base directory (the directory 
 
 ## Status triggers
 
-- "The PR is merged" / "I merged it" in this repository triggers `scripts/pr-merged`, whenever; branch cleanup loses nothing. If the script errors, forward its message to me.
+- `merged`, "The PR is merged", or "I merged it" in this repository triggers `scripts/pr-merged`, whenever; branch cleanup loses nothing. If the script errors, forward its message to me.
 - Hearsay or uncertainty ("maybe it is merged", "a colleague said…") is not a trigger; ask for precision. Branch merges are not PR merges.
 
 ## Starting an issue
