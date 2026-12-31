@@ -143,22 +143,11 @@ Skills are loaded when relevant; they do not need references from a repository's
 
 If the global rules file is not in the agent's rules path, point the repository's `AGENTS.md` at it, or install the global file there.
 
-## Commands
+## Helper scripts
 
-Run helpers as `scripts/<name>` from the deployed `willoma-issue-workflow` skill's directory.
+The shell helpers are agent-facing operations, not a user-facing CLI. They package multi-step git/forge sequences so the agent can request approval for one named operation instead of each step.
 
-- **`scripts/auth`** — resolve provider and host from `origin`; exit 0 if authenticated, otherwise print the login command and exit 1 (read-only).
-- **`scripts/start-issue <branch>`** — clean tree; switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`, create `<branch>`.
-- **`scripts/clean-branches`** — delete local/remote branches of same-repository merged PRs when the branch tip equals the merged PR head (skipping the default branch, `main`/`master`, current, open-PR branches, and mismatched tips); prune. Searches the latest 200 closed PRs; checks open PRs per branch.
-- **`scripts/pr-merged`** — clean tree (if dirty, report and ask); verify the current branch's PR is merged (fail with its state otherwise); switch to the default branch, pull (`--ff-only`), `scripts/clean-branches`.
-- **`scripts/commit <message-file|-> [path...]`** — message file relative to the invocation directory or absolute; stage all or repo-relative paths; commit from file or stdin; no push; works on any branch.
-- **`scripts/push [--keep-draft]`** — `git push -u origin HEAD`; mark an open draft PR ready unless `--keep-draft` (one-time option); warns when forge detection, PR lookup, or draft state fails; fails on detached HEAD; works on any branch.
-- **`scripts/merge-main`** — clean tree, not on the default branch; fetch and merge `origin/<default>` with `--no-edit`; explicit instruction only.
-- **`scripts/pr-draft [n]` / `scripts/pr-ready [n]`** — convert an open PR to draft / mark it ready; transparent across GitHub (`pr ready [--undo]`) and Forgejo (title prefix).
-- **`scripts/pr-open [--draft] <issue|none> <title> <body-file>`** — checks title/body, clean tree, `Closes #<issue>` (or `Closes: none`), branch pushed and matching local HEAD, no existing PR, not the default branch; creates the PR (ready or draft).
-- **`scripts/update-issue-body <number> <body-file>`** and **`scripts/update-pr-body <number> <body-file>`** — replace a body.
-- **`scripts/forge <command> [args...]`** — run a command through the forge CLI selected for the repository (`gh` or `fgj`). On Forgejo, the supported GitHub-style issue flags (blocking) are translated strictly; unsupported flags fail.
-- **`scripts/submit <issue> <pr-title> <commit-msg-file> <pr-body-file> [path...]`** — validates issue number, title/body, `Closes #<issue>`, branch not the default, no existing PR. Handles a dirty tree, unpushed commits, and an already-pushed branch; fails only when there is nothing to commit, nothing unpushed, and no commits ahead of the base branch. Runs no check; commits (all or given paths), pushes, and opens the PR.
+Agent-facing contracts live in `skills/willoma-issue-workflow/SKILL.md`. The scripts are the implementation authority; their headers summarize usage and side effects. They live under `skills/willoma-issue-workflow/scripts/`.
 
 ## Per-repository conventions
 
@@ -166,18 +155,18 @@ The scripts assume:
 
 - **GitHub or Forgejo** via the `gh` or `fgj` CLI (authenticated) and a remote named `origin`.
 - **Branch naming** follows the repository's own conventions. PR bodies carry `Closes #<n>`, or `Closes: none` when there is no issue.
-- **No check command** for `submit`: run lint and tests before submitting, or rely on CI.
+- **No check command** for `commit-push-open-pr`: run lint and tests before invoking it, or rely on CI.
 - **Default branch** is detected from `origin/HEAD`, falling back to `main`/`master` (default `main`).
 
 ## Notes
 
-- `commit` and `push` work on any branch; `submit`, `pr-open`, and `merge-main` refuse the default branch; `start-issue` switches to the default branch and creates a new branch.
+- `commit` and `push` work on any branch; `commit-push-open-pr`, `pr-open`, and `merge-main` refuse the default branch; `prepare-issue-branch` switches to the default branch and creates a new branch.
 - `merge-main` is named historically; it merges the detected default branch.
 - Forgejo draft prefixes default to `WIP:`/`[WIP]`. Override with `git config agent-workflow.wip-prefixes "WIP:,[WIP]"` when the server uses different prefixes. Draft and ready behave the same on both forges. On Forgejo, `pr-open --draft` creates the PR directly with the WIP prefix in its title; if the server does not treat the prefix as a draft prefix, the PR stays ready.
 - The agent never merges PRs; the owner merges PRs in the forge UI. `merge-main` runs only on an explicit instruction.
 - Applying `no commit` or `no push` with an open PR drafts it immediately; unpushed local changes or an off toggle make a new PR a draft (open it with `--draft`). `push` works with `commit` off; pass `--keep-draft` when `commit` or `push` is off or the tree is dirty. `push --keep-draft` and `pr-draft` keep a PR draft regardless of pushed state.
 - Write message and body files outside the repository (e.g. a temp directory); untracked files in the repository fail the clean-tree checks.
-- `submit` path arguments are literal repo-relative file or directory names; `.` covers the whole tree. For renames, pass both paths (or no paths). `commit` passes path arguments to `git add` (pathspecs allowed).
+- `commit-push-open-pr` path arguments are literal repo-relative file or directory names; `.` covers the whole tree. For renames, pass both paths (or no paths). `commit` passes path arguments to `git add` (pathspecs allowed).
 - Raw `git` and direct `gh`/`fgj` calls are allowed when no helper covers the operation; helpers package multi-step operations under one named approval.
 - Scripts keep no auxiliary workflow state; apart from the git/forge changes they are invoked to make, the only persistent state they write is the forge-detection cache in `<git-dir>/agent-workflow/provider`.
 - Assumptions: toggles are agent-enforced; the tool permission layer may prompt once per script; the deployed skill directory must be readable and executable; agents without prefix permission matching should invoke scripts one per command.

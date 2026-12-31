@@ -9,11 +9,11 @@ Go conventions shared across my Go repositories. General collaboration rules liv
 
 ## Skill conflicts
 
-If this skill conflicts with another Go/Ginkgo/Gomega skill (`assertions`, `matchers`, `writing-specs`, `tables-and-dynamic-specs`, `golang-lint`, `golang-how-to`), this skill wins. Do not add skill references to the global `AGENTS.md`.
+If this skill conflicts with another Go/Ginkgo/Gomega skill, this skill wins.
 
 ## Testing
 
-Specs use **Ginkgo** containers and **Gomega** matchers; run the project's test command (e.g. `make test`). For general spec structure see `writing-specs`; for tables see `tables-and-dynamic-specs`.
+Specs use **Ginkgo** containers and **Gomega** matchers; run the project's test command (e.g. `make test`).
 
 ### Spec names must form sentences
 
@@ -41,8 +41,6 @@ For `DescribeTable`, entries name what the shared body does for that case: name 
 
 ### Assertions
 
-Use `assertions` for assertion mechanics (multi-return idiom, `.Error()`, `GinkgoHelper()`) and `matchers` for matcher choice.
-
 Project policy:
 
 - State a minimum Gomega version (v1.17.0 or newer) if relying on `.Error()`.
@@ -61,6 +59,5 @@ Keep semantic order as is: display, init/priority, validation, config/schema fie
 
 - Lint with golangci-lint (v2 `.golangci.yml`); format with `golangci-lint fmt` (gofumpt + gci).
 - Project commands may be available as: `make check` (format, lint, test), `make lint` (`golangci-lint run` plus a TODO/FIXME/BUG grep in non-Go files), `make lint-fix` (`golangci-lint run --fix`), `make fmt` (`golangci-lint fmt`).
-- `submit` runs no check; run lint and tests before submitting, or rely on CI.
-- For linter selection, nolint directives, and output, see `golang-lint`.
-- Template: copy `assets/golangci.yml` from this skill's directory to `.golangci.yml`; adjust the `ireturn` allow list and `gci` localmodule section. This template wins over `golang-lint`'s generic `.golangci.yml`. Tested with v2.13.0+: `wsl_v5` replaced `wsl` (v2.2.0); `clickhouselint` added (v2.12.0); `gomodguard_v2` replaced `gomodguard` (v2.12.0); `exhaustruct_v5` replaced `exhaustruct` (v2.13.0).
+- `commit-push-open-pr` runs no check; run lint and tests before invoking it, or rely on CI.
+- Template: copy `assets/golangci.yml` from this skill's directory to `.golangci.yml`; adjust the `ireturn` allow list and `gci` localmodule section. Tested with v2.13.0+: `wsl_v5` replaced `wsl` (v2.2.0); `clickhouselint` added (v2.12.0); `gomodguard_v2` replaced `gomodguard` (v2.12.0); `exhaustruct_v5` replaced `exhaustruct` (v2.13.0).
