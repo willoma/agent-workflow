@@ -41,7 +41,7 @@ Commit and push are persistent toggles, conversation-local: default on; reset ea
 - On = after a change instruction, commit and push without a separate commit instruction (standing approval; push includes unpushed commits). off = ask first.
 - Toggle requests apply even if already on: `commit` commits pending changes; the push toggle then decides whether they are pushed. `push` pushes existing commits only and never commits. When committing, if other changes exist, ask first. After `no commit`, "commit testing.md with message …" commits that file and sets commit on; the toggle line reads `*Toggles: commit on, …*`.
 - The agent never merges PRs; I merge PRs in the forge UI.
-- End every reply — including read-only — with the toggle state in italics as the final line: *Toggles: commit on, push on*. Show the current branch only. Do not show draft status or one-time refusals.
+- End every reply — including read-only — with the toggle state in italics as the final line: *Toggles: commit on, push on*.
 
 ## No claim without evidence
 
